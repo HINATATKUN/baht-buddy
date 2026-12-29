@@ -1,0 +1,209 @@
+"use client";
+import { useCallback, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { BalanceCard } from "@/components/money/BalanceCard";
+import { GoalCard } from "@/components/money/GoalCard";
+import { QuickAddDrawer } from "@/components/money/QuickAddDrawer";
+import { RecentList } from "@/components/money/RecentList";
+import { SpendingOverview } from "@/components/money/SpendingOverview";
+import { supabase } from "@/lib/supabase";
+import { addDays, bkkDate, bkkStart, summarize, type Category, type Cycle, type Goal, type Tx } from "@/lib/budget";
+
+type Data = { today: string; cycle: Cycle | null; txs: Tx[]; categories: Category[]; goals: Goal[] };
+
+export default function Home() {
+  const router = useRouter();
+  const [data, setData] = useState<Data>();
+  const [weeklyBudget, setWeeklyBudget] = useState(1200);
+  const [weeks, setWeeks] = useState(3);   
+  const [editingCycle, setEditingCycle] = useState(false);
+
+    useEffect(() => {
+    const savedBudget = localStorage.getItem("weeklyBudget");
+    const savedWeeks = localStorage.getItem("weeks");
+    if (savedBudget) setWeeklyBudget(Number(savedBudget));
+    if (savedWeeks) setWeeks(Number(savedWeeks));
+  }, []);
+
+  useEffect(() => {
+    localStorage.setItem("weeklyBudget", String(weeklyBudget));
+  }, [weeklyBudget]);
+
+  useEffect(() => {
+    localStorage.setItem("weeks", String(weeks));
+  }, [weeks]);
+
+
+  const load = useCallback(async () => {
+    const { data: auth } = await supabase.auth.getSession();
+    if (!auth.session) return router.replace("/login");
+    const today = bkkDate();
+    const [c, cats, goals] = await Promise.all([
+      supabase.from("budget_cycles").select("*").lte("start_date", today).gte("end_date", today).maybeSingle(),
+      supabase.from("categories").select("*").order("id"),
+      supabase.from("goal_progress").select("*").order("created_at"),
+    ]);
+    if (c.error || cats.error || goals.error) return void toast.error("โหลดข้อมูลไม่สำเร็จ");
+    let txs: Tx[] = [];
+    if (c.data) {
+      const t = await supabase.from("transactions").select("*")
+        .gte("occurred_at", bkkStart(c.data.start_date))
+        .lt("occurred_at", bkkStart(addDays(c.data.end_date, 1)))
+        .order("occurred_at", { ascending: false });
+      if (t.error) return void toast.error("โหลดรายการไม่สำเร็จ");
+      txs = t.data;
+    }
+    setData({ today, cycle: c.data, txs, categories: cats.data, goals: goals.data });
+  }, [router]);
+
+  useEffect(() => {
+    load();
+    const timer = setInterval(load, 60_000); // ข้ามเที่ยงคืนแล้วอัปเดตเอง
+    return () => clearInterval(timer);
+  }, [load]);
+
+  if (!data) return <p className="p-8 text-center">กำลังโหลด…</p>;
+  const { cycle, txs, categories, goals, today } = data;
+    if (!cycle || editingCycle) {
+    return (
+      <NewCycle
+        today={today}
+                initial={editingCycle && cycle ? cycle : undefined}
+
+        onCancel={editingCycle ? () => setEditingCycle(false) : undefined}
+        onSaved={() => {
+          setEditingCycle(false);
+          load();
+        }}
+      />
+    );
+  }
+
+  const s = summarize(cycle, txs, today);
+
+    return (
+    <main className="mx-auto max-w-md px-4 pt-6 pb-28">
+            <div className="mb-3 flex justify-end">
+        <button
+          type="button"
+          onClick={() => setEditingCycle(true)}
+          className="text-xs font-medium text-[#7D6E6E] hover:text-[#4A3F3F]"
+        >
+          ⚙️ แก้ไขรอบ / งบ
+        </button>
+      </div>
+      
+      <Tabs defaultValue="home" className="flex flex-col gap-5">
+        <TabsList className="grid w-full grid-cols-2">
+          <TabsTrigger value="home">หน้าหลัก</TabsTrigger>
+          <TabsTrigger value="spending">การใช้จ่าย</TabsTrigger>
+        </TabsList>
+        <TabsContent value="home" className="space-y-5">
+          <BalanceCard s={s} />
+                    <div className="rounded-2xl border border-[#FADCD9] bg-white p-4 shadow-sm space-y-3">
+            <div className="flex items-center justify-between gap-2 text-sm font-semibold text-[#4A3F3F]">
+              <div className="flex items-center gap-1.5">
+                <span>📅 งบ/สัปดาห์</span>
+                <Input
+                  type="number"
+                  inputMode="decimal"
+                  className="h-7 w-24 px-2 text-sm"
+                  value={weeklyBudget}
+                  onChange={e => setWeeklyBudget(Math.max(0, Number(e.target.value)))}
+                />
+              </div>
+              <div className="flex items-center gap-1.5 text-[#F79489]">
+                <span>กี่สัปดาห์</span>
+                <Input
+                  type="number"
+                  inputMode="numeric"
+                  className="h-7 w-14 px-2 text-sm"
+                  value={weeks}
+                  onChange={e => setWeeks(Math.max(1, Number(e.target.value)))}
+                />
+              </div>
+            </div>
+            <div className="flex items-baseline justify-between">
+              <span className="text-2xl font-bold text-[#4A3F3F]">
+                ฿{Math.max(0, weeklyBudget - s.spentToday).toLocaleString()}
+              </span>
+              <span className="text-right text-xs text-[#7D6E6E]">
+                เป้า {weeks} สัปดาห์ = {(weeklyBudget * weeks).toLocaleString()} บ.
+                <br />
+                เฉลี่ย/วัน ({weeks * 7} วัน): ฿{((weeklyBudget * weeks) / (weeks * 7)).toFixed(0)}
+              </span>
+            </div>
+          </div>
+
+          <RecentList txs={txs.slice(0, 5)} categories={categories} onDeleted={load} />
+
+          {goals.map(g => <GoalCard key={g.id} goal={g} max={s.balance} onSaved={load} />)}
+          <GoalCard max={s.balance} onSaved={load} />
+        </TabsContent>
+        <TabsContent value="spending">
+          <SpendingOverview s={s} cycle={cycle} txs={txs} categories={categories} today={today} />
+        </TabsContent>
+      </Tabs>
+      <QuickAddDrawer categories={categories} onSaved={load} />
+    </main>
+  );
+
+}
+
+function NewCycle({
+  today,
+  initial,
+  onCancel,
+  onSaved,
+}: {
+  today: string;
+  initial?: Cycle & { id?: number | string };
+  onCancel?: () => void;
+  onSaved: () => void;
+}) {
+  const [total, setTotal] = useState(initial ? String(initial.total_budget) : "");
+  const [start, setStart] = useState(initial ? initial.start_date : today);
+  const [end, setEnd] = useState(initial ? initial.end_date : addDays(today, 30));
+
+  async function save() {
+    if (!(Number(total) > 0) || start > end) return toast("ใส่งบ และเช็กวันเริ่ม–วันสิ้นสุดให้ถูกต้องนะ");
+    const payload = { total_budget: Number(total), start_date: start, end_date: end };
+    const { error } = initial?.id
+      ? await supabase.from("budget_cycles").update(payload).eq("id", initial.id)
+      : await supabase.from("budget_cycles").insert(payload);
+
+    if (error) toast.error("บันทึกไม่สำเร็จ (ช่วงวันอาจซ้อนกับรอบเดิม)");
+    else {
+      toast.success(initial ? "อัปเดตรอบเรียบร้อย" : "เริ่มรอบใหม่แล้ว");
+      onSaved();
+    }
+  }
+
+  return (
+    <main className="mx-auto max-w-sm space-y-3 p-6">
+      <h1 className="text-xl font-bold">{initial ? "แก้ไขรอบเงินเข้า" : "ตั้งรอบเงินเข้า"}</h1>
+      <Input
+        type="number"
+        inputMode="decimal"
+        placeholder="งบรอบนี้ (บาท)"
+        value={total}
+        onChange={e => setTotal(e.target.value)}
+      />
+      <Input type="date" aria-label="วันเริ่ม" value={start} onChange={e => setStart(e.target.value)} />
+      <Input type="date" aria-label="วันสิ้นสุด" value={end} onChange={e => setEnd(e.target.value)} />
+      <Button className="w-full" onClick={save}>
+        {initial ? "บันทึกการแก้ไข" : "เริ่มรอบ"}
+      </Button>
+      {onCancel && (
+        <Button variant="outline" className="w-full" onClick={onCancel}>
+          ยกเลิก
+        </Button>
+      )}
+    </main>
+  );
+}
+
