@@ -116,7 +116,8 @@ export default function Home() {
     );
   }
 
-  const s = summarize(cycle, txs, today);
+  const netCycle = { ...cycle, total_budget: Math.max(0, Number(cycle.total_budget) - fixedNum) };
+  const s = summarize(netCycle, txs, today);
   const budgetNum = Math.max(0, Number(weeklyBudget) || 0);
   const weeksNum = Math.max(1, Number(weeks) || 1);
   const ws = weekStart(today);
@@ -157,6 +158,19 @@ export default function Home() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-start">
             <div className="space-y-5">
               <BalanceCard s={s} />
+              {fixedNum > 0 && (
+                <div className="rounded-xl border border-[#FADCD9] bg-white/80 px-3 py-2 text-xs text-[#7D6E6E] space-y-1">
+                  <div className="flex justify-between font-medium text-[#4A3F3F]">
+                    <span>หักค่าหอ, ไฟ, น้ำ (เดือนนี้)</span>
+                    <span>฿{fixedNum.toLocaleString()}</span>
+                  </div>
+                  <div className="flex gap-3 text-[11px]">
+                    {dormNum > 0 && <span>ค่าหอ ฿{dormNum.toLocaleString()}</span>}
+                    {electricNum > 0 && <span>ค่าไฟ ฿{electricNum.toLocaleString()}</span>}
+                    {waterNum > 0 && <span>ค่าน้ำ ฿{waterNum.toLocaleString()}</span>}
+                  </div>
+                </div>
+              )}
 
               <div className="rounded-2xl border border-[#FADCD9] bg-white p-4 shadow-sm space-y-3">
                 <div className="flex items-center justify-between gap-2 text-sm font-semibold text-[#4A3F3F]">
@@ -239,7 +253,7 @@ export default function Home() {
           </div>
         </TabsContent>
                 <TabsContent value="calendar">
-          <CalendarTab cycle={cycle} txs={txs} categories={categories} today={today} />
+                    <CalendarTab cycle={netCycle} txs={txs} categories={categories} today={today} />
         </TabsContent>
       </Tabs>
 
