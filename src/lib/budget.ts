@@ -10,6 +10,18 @@ export const addDays = (day: string, n: number) =>
 export const bkkStart = (day: string) => `${day}T00:00:00+07:00`;
 export const weekStart = (day: string) => addDays(day, -((new Date(day + "T00:00:00Z").getUTCDay() + 6) % 7));
 export const baht = (n: number) => n.toLocaleString("th-TH", { style: "currency", currency: "THB", maximumFractionDigits: 2 });
+export function formatThaiDate(isoDate: string) {
+  const datePart = isoDate.slice(0, 10);
+  const [y, m, d] = datePart.split("-").map(Number);
+  if (!y || !m || !d) return isoDate;
+
+  const months = [
+    "ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.",
+    "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค.",
+  ];
+  const thaiYearShort = String(y + 543).slice(-2);
+  return `${d} ${months[m - 1]} ${thaiYearShort}`;
+}
 
 export function summarize(cycle: Cycle, txs: Tx[], today: string) {
   const s = (v: number) => Math.round(Number(v) * 100); // คิดเป็นสตางค์ กันเศษทศนิยม

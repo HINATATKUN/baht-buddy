@@ -2,7 +2,7 @@
 import { toast } from "sonner";
 import { Card } from "@/components/ui/card";
 import { supabase } from "@/lib/supabase";
-import { baht, bkkDate, type Category, type Tx } from "@/lib/budget";
+import { baht, bkkDate, formatThaiDate, type Category, type Tx } from "@/lib/budget";
 
 export function RecentList({
   txs,
@@ -42,10 +42,10 @@ export function RecentList({
           return (
             <li key={t.id} className="flex items-center gap-3">
               <span className="grid size-10 place-items-center rounded-2xl bg-white">{icon}</span>
-                            <span className="flex-1">
+              <span className="flex-1">
                 {t.note || name}
                 <small className="block text-muted-foreground">
-                  {bkkDate(t.occurred_at)}{t.note ? ` · ${name}` : ""}
+                  {formatThaiDate(bkkDate(t.occurred_at))}{t.note ? ` · ${name}` : ""}
                 </small>
               </span>
 
@@ -70,4 +70,3 @@ export function RecentList({
     </Card>
   );
 }
-
