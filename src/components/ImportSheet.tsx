@@ -11,6 +11,64 @@ export type ImportedTx = {
   type: "expense" | "income";
 };
 
+// แปลงวันที่จาก Excel (serial number), DD/MM/YYYY หรือ YYYY-MM-DD ให้เป็น YYYY-MM-DD
+function parseDateValue(val: unknown): string {
+  const today = new Date().toISOString().slice(0, 10);
+  if (val == null || val === "") return today;
+
+  // กรณีเป็น Date object
+  if (val instanceof Date && !isNaN(val.getTime())) {
+    const y = val.getFullYear();
+    const m = String(val.getMonth() + 1).padStart(2, "0");
+    const d = String(val.getDate()).padStart(2, "0");
+    return `${y}-${m}-${d}`;
+  }
+
+  // กรณีเป็นเลข Serial Date ของ Excel เช่น 46384.291666666664
+  if (typeof val === "number") {
+    const parsed = XLSX.SSF.parse_date_code(val);
+    if (parsed) {
+      const y = parsed.y;
+      const m = String(parsed.m).padStart(2, "0");
+      const d = String(parsed.d).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
+  }
+
+  const str = String(val).trim();
+  if (!str) return today;
+
+  // กรณีเป็น DD/MM/YYYY หรือ D/M/YYYY (รองรับทั้ง ค.ศ. และ พ.ศ.)
+  const dmyMatch = str.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+  if (dmyMatch) {
+    let year = Number(dmyMatch[3]);
+    if (year > 2400) year -= 543; // แปลง พ.ศ. เป็น ค.ศ.
+    const month = dmyMatch[2].padStart(2, "0");
+    const day = dmyMatch[1].padStart(2, "0");
+    return `${year}-${month}-${day}`;
+  }
+
+  // กรณีเป็น YYYY-MM-DD หรือ YYYY/MM/DD
+  const ymdMatch = str.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})/);
+  if (ymdMatch) {
+    let year = Number(ymdMatch[1]);
+    if (year > 2400) year -= 543;
+    const month = ymdMatch[2].padStart(2, "0");
+    const day = ymdMatch[3].padStart(2, "0");
+    return `${year}-${month}-${day}`;
+  }
+
+  return today;
+}
+
+// แปลงตัวเลขที่อาจมีลูกน้ำ (เช่น "1,200.50") หรือเครื่องหมาย ฿
+function parseAmountValue(val: unknown): number {
+  if (typeof val === "number") return isNaN(val) ? 0 : val;
+  const cleaned = String(val ?? "").replace(/[,฿\s]/g, "");
+  const num = Number(cleaned);
+  return isNaN(num) ? 0 : num;
+}
+
 export function ImportSheet({
   onImport,
 }: {
@@ -28,24 +86,56 @@ export function ImportSheet({
     const reader = new FileReader();
     reader.onload = (evt) => {
       const data = new Uint8Array(evt.target?.result as ArrayBuffer);
-      const wb = XLSX.read(data, { type: "array" });
+      const wb = XLSX.read(data, { type: "array", cellDates: true });
       const sheet = wb.Sheets[wb.SheetNames[0]];
-      const raw: Record<string, any>[] = XLSX.utils.sheet_to_json(sheet);
+      const raw: Record<string, any>[] = XLSX.utils.sheet_to_json(sheet, {
+        defval: "",
+      });
 
-      // แปลงชื่อคอลัมน์ที่พบบ่อยให้เป็นรูปแบบเดียวกัน
       const mapped: ImportedTx[] = raw
         .map((r) => {
-          const title = String(r["รายการ"] ?? r["title"] ?? r["Title"] ?? r["Note"] ?? "ไม่ระบุรายการ");
-          const amount = Number(r["จำนวนเงิน"] ?? r["amount"] ?? r["Amount"] ?? 0);
-          const rawDate = String(r["วันที่"] ?? r["date"] ?? r["Date"] ?? "");
-          const typeVal = String(r["ประเภท"] ?? r["type"] ?? "expense").toLowerCase();
+          // ทำชื่อหัวคอลัมน์ให้เป็นตัวเล็กและตัดช่องว่างเผื่อพิมพ์ไม่ตรง
+          const row: Record<string, any> = {};
+          for (const [k, v] of Object.entries(r)) {
+            row[k.trim().toLowerCase()] = v;
+          }
+
+          const title = String(
+            row["รายการ"] ??
+              row["รายละเอียด"] ??
+              row["title"] ??
+              row["note"] ??
+              row["description"] ??
+              row["category"] ??
+              row["หมวดหมู่"] ??
+              ""
+          ).trim() || "ไม่ระบุรายการ";
+
+          const amount = parseAmountValue(
+            row["จำนวนเงิน"] ??
+              row["จำนวน"] ??
+              row["ราคา"] ??
+              row["amount"] ??
+              row["price"] ??
+              0
+          );
+
+          const date = parseDateValue(
+            row["วันที่"] ?? row["date"] ?? row["ว/ด/ป"] ?? ""
+          );
+
+          const typeVal = String(
+            row["ประเภท"] ?? row["type"] ?? "expense"
+          ).toLowerCase();
           const type: "expense" | "income" =
-            typeVal.includes("รับ") || typeVal === "income" ? "income" : "expense";
+            typeVal.includes("รับ") || typeVal === "income"
+              ? "income"
+              : "expense";
 
           return {
             title,
             amount: Math.abs(amount),
-            date: rawDate || new Date().toISOString().slice(0, 10),
+            date,
             type,
           };
         })
