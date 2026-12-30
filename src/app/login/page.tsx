@@ -10,20 +10,88 @@ export default function Login() {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [loading, setLoading] = useState(false);
+
   async function go(signUp: boolean) {
+    if (!email || !password) return toast("กรอกอีเมลและรหัสผ่านให้ครบก่อนนะ");
+    setLoading(true);
     const { data, error } = signUp
       ? await supabase.auth.signUp({ email, password })
       : await supabase.auth.signInWithPassword({ email, password });
+    setLoading(false);
+
     if (error) return toast.error(error.message);
-    if (data.session) router.replace("/"); else toast("เช็กอีเมลเพื่อยืนยันก่อนนะ");
+    if (data.session) router.replace("/");
+    else toast("เช็กอีเมลเพื่อยืนยันก่อนนะ");
   }
+
   return (
-    <main className="mx-auto max-w-sm space-y-3 p-6">
-      <h1 className="text-xl font-bold">เข้าสู่ระบบ 🌸</h1>
-      <Input type="email" placeholder="อีเมล" value={email} onChange={e => setEmail(e.target.value)} />
-      <Input type="password" placeholder="รหัสผ่าน" value={password} onChange={e => setPassword(e.target.value)} />
-      <Button className="w-full" onClick={() => go(false)}>เข้าสู่ระบบ</Button>
-      <Button className="w-full" variant="outline" onClick={() => go(true)}>สมัครสมาชิก</Button>
+    <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#FFF6F5] p-4">
+      {/* วงกลมสีฟุ้งๆ ด้านหลัง ช่วยให้หน้าคอมไม่โล่ง */}
+      <div className="pointer-events-none absolute -top-24 -left-24 h-72 w-72 rounded-full bg-[#FADCD9]/60 blur-3xl" />
+      <div className="pointer-events-none absolute -bottom-24 -right-24 h-80 w-80 rounded-full bg-[#F79489]/25 blur-3xl" />
+
+      <div className="relative z-10 w-full max-w-sm rounded-3xl border border-[#FADCD9] bg-white/85 p-8 shadow-sm backdrop-blur-md">
+        {/* ส่วนหัวโลโก้ */}
+        <div className="mb-6 text-center space-y-1">
+          <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#FADCD9]/50 text-3xl shadow-inner">
+            🌸
+          </div>
+          <h1 className="text-2xl font-bold tracking-tight text-[#4A3F3F]">
+            baht-buddy
+          </h1>
+          <p className="text-xs text-[#7D6E6E]">
+            จัดการเงินง่ายๆ สบายใจทุกวัน
+          </p>
+        </div>
+
+        {/* ฟอร์มเข้าสู่ระบบ */}
+        <form
+          onSubmit={e => {
+            e.preventDefault();
+            go(false);
+          }}
+          className="space-y-3"
+        >
+          <div className="space-y-2.5">
+            <Input
+              type="email"
+              placeholder="อีเมล"
+              className="h-11 rounded-xl border-[#FADCD9] bg-white/90 focus-visible:ring-[#F79489]"
+              value={email}
+              onChange={e => setEmail(e.target.value)}
+              disabled={loading}
+            />
+            <Input
+              type="password"
+              placeholder="รหัสผ่าน"
+              className="h-11 rounded-xl border-[#FADCD9] bg-white/90 focus-visible:ring-[#F79489]"
+              value={password}
+              onChange={e => setPassword(e.target.value)}
+              disabled={loading}
+            />
+          </div>
+
+          <div className="space-y-2.5 pt-2">
+            <Button
+              type="submit"
+              disabled={loading}
+              className="h-11 w-full rounded-xl bg-[#F79489] font-semibold text-white hover:bg-[#f27c6e] transition"
+            >
+              {loading ? "กำลังดำเนินการ…" : "เข้าสู่ระบบ"}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={loading}
+              onClick={() => go(true)}
+              className="h-11 w-full rounded-xl border-[#FADCD9] bg-white/80 font-medium text-[#4A3F3F] hover:bg-[#FADCD9]/30 transition"
+            >
+              สมัครสมาชิก
+            </Button>
+          </div>
+        </form>
+      </div>
     </main>
   );
 }
