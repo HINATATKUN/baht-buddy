@@ -162,9 +162,8 @@ export default function Home() {
             </div>
           </div>
         </TabsContent>
-        </Tabs>
 
-                <TabsContent value="spending">
+        <TabsContent value="spending">
           <div className="max-w-2xl space-y-4">
             <SpendingOverview s={s} cycle={cycle} txs={txs} categories={categories} today={today} />
             <ImportSheet
@@ -187,7 +186,7 @@ export default function Home() {
             />
           </div>
         </TabsContent>
-
+      </Tabs>
 
       <QuickAddDrawer categories={categories} onSaved={load} />
     </main>
@@ -223,7 +222,7 @@ function NewCycle({
     }
   }
 
-    return (
+  return (
     <main className="flex min-h-screen items-center justify-center p-4">
       <div className="w-full max-w-sm rounded-3xl border border-[#FADCD9] bg-white/90 p-6 shadow-sm space-y-4">
         <div className="text-center space-y-1">
@@ -277,5 +276,4 @@ function NewCycle({
       </div>
     </main>
   );
-
 }
