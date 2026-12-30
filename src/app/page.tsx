@@ -23,6 +23,24 @@ export default function Home() {
   const [weeklyBudget, setWeeklyBudget] = useState("1200");
   const [weeks, setWeeks] = useState("3");
   const [editingCycle, setEditingCycle] = useState(false);
+  type MonthlyBills = { dorm: string; electric: string; water: string };
+  const currentMonth = new Date().toISOString().slice(0, 7);
+  const [billsByMonth, setBillsByMonth] = useState<Record<string, MonthlyBills>>({});
+
+  useEffect(() => {
+    const saved = localStorage.getItem("monthlyBills");
+    if (saved) setBillsByMonth(JSON.parse(saved));
+  }, []);
+
+  useEffect(() => {
+    localStorage.setItem("monthlyBills", JSON.stringify(billsByMonth));
+  }, [billsByMonth]);
+
+  const currentBills = billsByMonth[currentMonth] ?? { dorm: "", electric: "", water: "" };
+  const dormNum = Math.max(0, Number(currentBills.dorm) || 0);
+  const electricNum = Math.max(0, Number(currentBills.electric) || 0);
+  const waterNum = Math.max(0, Number(currentBills.water) || 0);
+  const fixedNum = dormNum + electricNum + waterNum;
 
   useEffect(() => {
     const savedBudget = localStorage.getItem("weeklyBudget");
@@ -82,9 +100,13 @@ export default function Home() {
   const { cycle, txs, categories, goals, today } = data;
   if (!cycle || editingCycle) {
     return (
-      <NewCycle
+            <NewCycle
         today={today}
         initial={editingCycle && cycle ? cycle : undefined}
+        bills={currentBills}
+        onSaveBills={(next) =>
+          setBillsByMonth(prev => ({ ...prev, [currentMonth]: next }))
+        }
         onCancel={editingCycle ? () => setEditingCycle(false) : undefined}
         onSaved={() => {
           setEditingCycle(false);
@@ -228,17 +250,26 @@ export default function Home() {
 function NewCycle({
   today,
   initial,
+  bills,
+  onSaveBills,
   onCancel,
   onSaved,
 }: {
   today: string;
   initial?: Cycle & { id?: number | string };
+  bills: { dorm: string; electric: string; water: string };
+  onSaveBills: (b: { dorm: string; electric: string; water: string }) => void;
   onCancel?: () => void;
   onSaved: () => void;
 }) {
   const [total, setTotal] = useState(initial ? String(initial.total_budget) : "");
   const [start, setStart] = useState(initial ? initial.start_date : today);
   const [end, setEnd] = useState(initial ? initial.end_date : addDays(today, 30));
+  const [dorm, setDorm] = useState(bills.dorm);
+  const [electric, setElectric] = useState(bills.electric);
+  const [water, setWater] = useState(bills.water);
+
+  const totalBills = (Number(dorm) || 0) + (Number(electric) || 0) + (Number(water) || 0);
 
   async function save() {
     if (!(Number(total) > 0) || start > end) return toast("ใส่งบ และเช็กวันเริ่ม–วันสิ้นสุดให้ถูกต้องนะ");
@@ -249,6 +280,7 @@ function NewCycle({
 
     if (error) toast.error("บันทึกไม่สำเร็จ (ช่วงวันอาจซ้อนกับรอบเดิม)");
     else {
+      onSaveBills({ dorm, electric, water });
       toast.success(initial ? "อัปเดตรอบเรียบร้อย" : "เริ่มรอบใหม่แล้ว");
       onSaved();
     }
@@ -280,6 +312,52 @@ function NewCycle({
             />
           </div>
 
+          <div className="space-y-1.5 rounded-xl border border-[#FADCD9] bg-[#FFF9F8] p-3">
+            <div className="flex items-center justify-between">
+              <label className="text-xs font-semibold text-[#4A3F3F]">
+                จ่ายค่าหอ, ไฟ, น้ำ (รายเดือน)
+              </label>
+              <span className="text-[11px] font-medium text-[#F79489]">
+                รวม ฿{totalBills.toLocaleString()}
+              </span>
+            </div>
+            <div className="grid grid-cols-3 gap-2">
+              <div className="space-y-1">
+                <span className="text-[11px] text-[#7D6E6E]">ค่าหอ</span>
+                <Input
+                  type="number"
+                  inputMode="decimal"
+                  placeholder="0"
+                  value={dorm}
+                  onChange={e => setDorm(e.target.value)}
+                />
+              </div>
+              <div className="space-y-1">
+                <span className="text-[11px] text-[#7D6E6E]">ค่าไฟ</span>
+                <Input
+                  type="number"
+                  inputMode="decimal"
+                  placeholder="0"
+                  value={electric}
+                  onChange={e => setElectric(e.target.value)}
+                />
+              </div>
+              <div className="space-y-1">
+                <span className="text-[11px] text-[#7D6E6E]">ค่าน้ำ</span>
+                <Input
+                  type="number"
+                  inputMode="decimal"
+                  placeholder="0"
+                  value={water}
+                  onChange={e => setWater(e.target.value)}
+                />
+              </div>
+            </div>
+            <p className="text-[10px] text-[#9A8C8C]">
+              แยกเก็บตามเดือน กันออกก่อนคิดงบต่อวัน
+            </p>
+          </div>
+
           <div className="space-y-1">
             <label className="text-xs font-medium text-[#4A3F3F]">
               วันเริ่มรอบ
@@ -309,3 +387,4 @@ function NewCycle({
     </main>
   );
 }
+
