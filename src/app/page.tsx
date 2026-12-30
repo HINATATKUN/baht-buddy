@@ -24,13 +24,15 @@ export default function Home() {
   const [weeks, setWeeks] = useState("3");
   const [editingCycle, setEditingCycle] = useState(false);
   type MonthlyBills = { dorm: string; electric: string; water: string };
-  const currentMonth = new Date().toISOString().slice(0, 7);
+  const [currentMonth, setCurrentMonth] = useState("");
   const [billsByMonth, setBillsByMonth] = useState<Record<string, MonthlyBills>>({});
 
   useEffect(() => {
+    setCurrentMonth(new Date().toISOString().slice(0, 7));
     const saved = localStorage.getItem("monthlyBills");
     if (saved) setBillsByMonth(JSON.parse(saved));
   }, []);
+
 
   useEffect(() => {
     localStorage.setItem("monthlyBills", JSON.stringify(billsByMonth));
@@ -100,7 +102,7 @@ export default function Home() {
   const { cycle, txs, categories, goals, today } = data;
   if (!cycle || editingCycle) {
     return (
-            <NewCycle
+      <NewCycle
         today={today}
         initial={editingCycle && cycle ? cycle : undefined}
         bills={currentBills}
@@ -148,7 +150,7 @@ export default function Home() {
       </div>
 
       <Tabs defaultValue="home" className="flex flex-col gap-5">
-                <TabsList className="grid w-full md:w-96 grid-cols-3">
+        <TabsList className="grid w-full md:w-96 grid-cols-3">
           <TabsTrigger value="home">หน้าหลัก</TabsTrigger>
           <TabsTrigger value="spending">การใช้จ่าย</TabsTrigger>
           <TabsTrigger value="calendar">ปฏิทิน</TabsTrigger>
@@ -252,8 +254,8 @@ export default function Home() {
             />
           </div>
         </TabsContent>
-                <TabsContent value="calendar">
-                    <CalendarTab cycle={netCycle} txs={txs} categories={categories} today={today} />
+        <TabsContent value="calendar">
+          <CalendarTab cycle={netCycle} txs={txs} categories={categories} today={today} />
         </TabsContent>
       </Tabs>
 
