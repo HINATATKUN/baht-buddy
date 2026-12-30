@@ -203,23 +203,47 @@ function NewCycle({
     }
   }
 
-  return (
+    return (
     <main className="flex min-h-screen items-center justify-center p-4">
       <div className="w-full max-w-sm rounded-3xl border border-[#FADCD9] bg-white/90 p-6 shadow-sm space-y-4">
-        <h1 className="text-xl font-bold text-[#4A3F3F] text-center">
-          {initial ? "แก้ไขรอบเงินเข้า" : "ตั้งรอบเงินเข้า"}
-        </h1>
-        <div className="space-y-3">
-          <Input
-            type="number"
-            inputMode="decimal"
-            placeholder="งบรอบนี้ (บาท)"
-            value={total}
-            onChange={e => setTotal(e.target.value)}
-          />
-          <Input type="date" aria-label="วันเริ่ม" value={start} onChange={e => setStart(e.target.value)} />
-          <Input type="date" aria-label="วันสิ้นสุด" value={end} onChange={e => setEnd(e.target.value)} />
+        <div className="text-center space-y-1">
+          <h1 className="text-xl font-bold text-[#4A3F3F]">
+            {initial ? "แก้ไขรอบเงินเข้า" : "ตั้งรอบเงินเข้า"}
+          </h1>
+          <p className="text-xs text-[#7D6E6E]">
+            ระบุเงินก้อนที่มีและช่วงเวลาที่ต้องการวางแผนใช้
+          </p>
         </div>
+
+        <div className="space-y-3">
+          <div className="space-y-1">
+            <label className="text-xs font-medium text-[#4A3F3F]">
+              งบประมาณรอบนี้ (บาท)
+            </label>
+            <Input
+              type="number"
+              inputMode="decimal"
+              placeholder="เช่น 4000"
+              value={total}
+              onChange={e => setTotal(e.target.value)}
+            />
+          </div>
+
+          <div className="space-y-1">
+            <label className="text-xs font-medium text-[#4A3F3F]">
+              วันเริ่มรอบ
+            </label>
+            <Input type="date" aria-label="วันเริ่ม" value={start} onChange={e => setStart(e.target.value)} />
+          </div>
+
+          <div className="space-y-1">
+            <label className="text-xs font-medium text-[#4A3F3F]">
+              วันสิ้นสุดรอบ
+            </label>
+            <Input type="date" aria-label="วันสิ้นสุด" value={end} onChange={e => setEnd(e.target.value)} />
+          </div>
+        </div>
+
         <div className="space-y-2 pt-1">
           <Button className="w-full" onClick={save}>
             {initial ? "บันทึกการแก้ไข" : "เริ่มรอบ"}
@@ -233,4 +257,5 @@ function NewCycle({
       </div>
     </main>
   );
+
 }
