@@ -19,23 +19,23 @@ type Data = { today: string; cycle: Cycle | null; txs: Tx[]; categories: Categor
 export default function Home() {
   const router = useRouter();
   const [data, setData] = useState<Data>();
-  const [weeklyBudget, setWeeklyBudget] = useState(1200);
-  const [weeks, setWeeks] = useState(3);
+  const [weeklyBudget, setWeeklyBudget] = useState("1200");
+  const [weeks, setWeeks] = useState("3");
   const [editingCycle, setEditingCycle] = useState(false);
 
   useEffect(() => {
     const savedBudget = localStorage.getItem("weeklyBudget");
     const savedWeeks = localStorage.getItem("weeks");
-    if (savedBudget) setWeeklyBudget(Number(savedBudget));
-    if (savedWeeks) setWeeks(Number(savedWeeks));
+    if (savedBudget) setWeeklyBudget(savedBudget);
+    if (savedWeeks) setWeeks(savedWeeks);
   }, []);
 
   useEffect(() => {
-    localStorage.setItem("weeklyBudget", String(weeklyBudget));
+    localStorage.setItem("weeklyBudget", weeklyBudget);
   }, [weeklyBudget]);
 
   useEffect(() => {
-    localStorage.setItem("weeks", String(weeks));
+    localStorage.setItem("weeks", weeks);
   }, [weeks]);
 
   const load = useCallback(async () => {
@@ -90,6 +90,8 @@ export default function Home() {
   }
 
   const s = summarize(cycle, txs, today);
+  const budgetNum = Math.max(0, Number(weeklyBudget) || 0);
+  const weeksNum = Math.max(1, Number(weeks) || 1);
 
   return (
     <main className="mx-auto max-w-md md:max-w-4xl px-4 pt-6 md:pt-10 pb-36">
@@ -125,7 +127,10 @@ export default function Home() {
                       inputMode="decimal"
                       className="h-7 w-24 px-2 text-sm"
                       value={weeklyBudget}
-                      onChange={e => setWeeklyBudget(Math.max(0, Number(e.target.value)))}
+                      onChange={e => setWeeklyBudget(e.target.value)}
+                      onBlur={() => {
+                        if (!weeklyBudget || Number(weeklyBudget) < 0) setWeeklyBudget("0");
+                      }}
                     />
                   </div>
                   <div className="flex items-center gap-1.5 text-[#F79489]">
@@ -135,18 +140,21 @@ export default function Home() {
                       inputMode="numeric"
                       className="h-7 w-14 px-2 text-sm"
                       value={weeks}
-                      onChange={e => setWeeks(Math.max(1, Number(e.target.value)))}
+                      onChange={e => setWeeks(e.target.value)}
+                      onBlur={() => {
+                        if (!weeks || Number(weeks) < 1) setWeeks("1");
+                      }}
                     />
                   </div>
                 </div>
                 <div className="flex items-baseline justify-between">
                   <span className="text-2xl font-bold text-[#4A3F3F]">
-                    ฿{Math.max(0, weeklyBudget - s.spentToday).toLocaleString()}
+                    ฿{Math.max(0, budgetNum - s.spentToday).toLocaleString()}
                   </span>
                   <span className="text-right text-xs text-[#7D6E6E]">
-                    เป้า {weeks} สัปดาห์ = {(weeklyBudget * weeks).toLocaleString()} บ.
+                    เป้า {weeksNum} สัปดาห์ = {(budgetNum * weeksNum).toLocaleString()} บ.
                     <br />
-                    เฉลี่ย/วัน ({weeks * 7} วัน): ฿{((weeklyBudget * weeks) / (weeks * 7)).toFixed(0)}
+                    เฉลี่ย/วัน ({weeksNum * 7} วัน): ฿{((budgetNum * weeksNum) / (weeksNum * 7)).toFixed(0)}
                   </span>
                 </div>
               </div>
@@ -192,7 +200,6 @@ export default function Home() {
     </main>
   );
 }
-
 function NewCycle({
   today,
   initial,
