@@ -19,10 +19,10 @@ export default function Home() {
   const router = useRouter();
   const [data, setData] = useState<Data>();
   const [weeklyBudget, setWeeklyBudget] = useState(1200);
-  const [weeks, setWeeks] = useState(3);   
+  const [weeks, setWeeks] = useState(3);
   const [editingCycle, setEditingCycle] = useState(false);
 
-    useEffect(() => {
+  useEffect(() => {
     const savedBudget = localStorage.getItem("weeklyBudget");
     const savedWeeks = localStorage.getItem("weeks");
     if (savedBudget) setWeeklyBudget(Number(savedBudget));
@@ -36,7 +36,6 @@ export default function Home() {
   useEffect(() => {
     localStorage.setItem("weeks", String(weeks));
   }, [weeks]);
-
 
   const load = useCallback(async () => {
     const { data: auth } = await supabase.auth.getSession();
@@ -62,18 +61,24 @@ export default function Home() {
 
   useEffect(() => {
     load();
-    const timer = setInterval(load, 60_000); // ข้ามเที่ยงคืนแล้วอัปเดตเอง
+    const timer = setInterval(load, 60_000);
     return () => clearInterval(timer);
   }, [load]);
 
-  if (!data) return <p className="p-8 text-center">กำลังโหลด…</p>;
+  if (!data) {
+    return (
+      <div className="flex min-h-screen items-center justify-center">
+        <p className="text-sm text-[#7D6E6E]">กำลังโหลด…</p>
+      </div>
+    );
+  }
+
   const { cycle, txs, categories, goals, today } = data;
-    if (!cycle || editingCycle) {
+  if (!cycle || editingCycle) {
     return (
       <NewCycle
         today={today}
-                initial={editingCycle && cycle ? cycle : undefined}
-
+        initial={editingCycle && cycle ? cycle : undefined}
         onCancel={editingCycle ? () => setEditingCycle(false) : undefined}
         onSaved={() => {
           setEditingCycle(false);
@@ -85,73 +90,88 @@ export default function Home() {
 
   const s = summarize(cycle, txs, today);
 
-    return (
-    <main className="mx-auto max-w-md px-4 pt-6 pb-28">
-            <div className="mb-3 flex justify-end">
+  return (
+    <main className="mx-auto max-w-md md:max-w-4xl px-4 pt-6 md:pt-10 pb-28">
+      <div className="mb-4 flex items-center justify-between">
+        <h1 className="text-lg font-bold text-[#4A3F3F] hidden md:block">baht-buddy 🌸</h1>
         <button
           type="button"
           onClick={() => setEditingCycle(true)}
-          className="text-xs font-medium text-[#7D6E6E] hover:text-[#4A3F3F]"
+          className="ml-auto text-xs font-medium text-[#7D6E6E] hover:text-[#4A3F3F] rounded-full border border-[#FADCD9] bg-white px-3 py-1.5 shadow-sm transition"
         >
           ⚙️ แก้ไขรอบ / งบ
         </button>
       </div>
-      
+
       <Tabs defaultValue="home" className="flex flex-col gap-5">
-        <TabsList className="grid w-full grid-cols-2">
+        <TabsList className="grid w-full md:w-72 grid-cols-2">
           <TabsTrigger value="home">หน้าหลัก</TabsTrigger>
           <TabsTrigger value="spending">การใช้จ่าย</TabsTrigger>
         </TabsList>
-        <TabsContent value="home" className="space-y-5">
-          <BalanceCard s={s} />
-                    <div className="rounded-2xl border border-[#FADCD9] bg-white p-4 shadow-sm space-y-3">
-            <div className="flex items-center justify-between gap-2 text-sm font-semibold text-[#4A3F3F]">
-              <div className="flex items-center gap-1.5">
-                <span>📅 งบ/สัปดาห์</span>
-                <Input
-                  type="number"
-                  inputMode="decimal"
-                  className="h-7 w-24 px-2 text-sm"
-                  value={weeklyBudget}
-                  onChange={e => setWeeklyBudget(Math.max(0, Number(e.target.value)))}
-                />
-              </div>
-              <div className="flex items-center gap-1.5 text-[#F79489]">
-                <span>กี่สัปดาห์</span>
-                <Input
-                  type="number"
-                  inputMode="numeric"
-                  className="h-7 w-14 px-2 text-sm"
-                  value={weeks}
-                  onChange={e => setWeeks(Math.max(1, Number(e.target.value)))}
-                />
+
+        <TabsContent value="home">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-start">
+            {/* คอลัมน์ซ้าย: ยอดเงิน & งบรายสัปดาห์ */}
+            <div className="space-y-5">
+              <BalanceCard s={s} />
+
+              <div className="rounded-2xl border border-[#FADCD9] bg-white p-4 shadow-sm space-y-3">
+                <div className="flex items-center justify-between gap-2 text-sm font-semibold text-[#4A3F3F]">
+                  <div className="flex items-center gap-1.5">
+                    <span>📅 งบ/สัปดาห์</span>
+                    <Input
+                      type="number"
+                      inputMode="decimal"
+                      className="h-7 w-24 px-2 text-sm"
+                      value={weeklyBudget}
+                      onChange={e => setWeeklyBudget(Math.max(0, Number(e.target.value)))}
+                    />
+                  </div>
+                  <div className="flex items-center gap-1.5 text-[#F79489]">
+                    <span>กี่สัปดาห์</span>
+                    <Input
+                      type="number"
+                      inputMode="numeric"
+                      className="h-7 w-14 px-2 text-sm"
+                      value={weeks}
+                      onChange={e => setWeeks(Math.max(1, Number(e.target.value)))}
+                    />
+                  </div>
+                </div>
+                <div className="flex items-baseline justify-between">
+                  <span className="text-2xl font-bold text-[#4A3F3F]">
+                    ฿{Math.max(0, weeklyBudget - s.spentToday).toLocaleString()}
+                  </span>
+                  <span className="text-right text-xs text-[#7D6E6E]">
+                    เป้า {weeks} สัปดาห์ = {(weeklyBudget * weeks).toLocaleString()} บ.
+                    <br />
+                    เฉลี่ย/วัน ({weeks * 7} วัน): ฿{((weeklyBudget * weeks) / (weeks * 7)).toFixed(0)}
+                  </span>
+                </div>
               </div>
             </div>
-            <div className="flex items-baseline justify-between">
-              <span className="text-2xl font-bold text-[#4A3F3F]">
-                ฿{Math.max(0, weeklyBudget - s.spentToday).toLocaleString()}
-              </span>
-              <span className="text-right text-xs text-[#7D6E6E]">
-                เป้า {weeks} สัปดาห์ = {(weeklyBudget * weeks).toLocaleString()} บ.
-                <br />
-                เฉลี่ย/วัน ({weeks * 7} วัน): ฿{((weeklyBudget * weeks) / (weeks * 7)).toFixed(0)}
-              </span>
+
+            {/* คอลัมน์ขวา: รายการล่าสุด & เป้าหมาย */}
+            <div className="space-y-5">
+              <RecentList txs={txs.slice(0, 5)} categories={categories} onDeleted={load} />
+              {goals.map(g => (
+                <GoalCard key={g.id} goal={g} max={s.balance} onSaved={load} />
+              ))}
+              <GoalCard max={s.balance} onSaved={load} />
             </div>
           </div>
-
-          <RecentList txs={txs.slice(0, 5)} categories={categories} onDeleted={load} />
-
-          {goals.map(g => <GoalCard key={g.id} goal={g} max={s.balance} onSaved={load} />)}
-          <GoalCard max={s.balance} onSaved={load} />
         </TabsContent>
+
         <TabsContent value="spending">
-          <SpendingOverview s={s} cycle={cycle} txs={txs} categories={categories} today={today} />
+          <div className="max-w-2xl">
+            <SpendingOverview s={s} cycle={cycle} txs={txs} categories={categories} today={today} />
+          </div>
         </TabsContent>
       </Tabs>
+
       <QuickAddDrawer categories={categories} onSaved={load} />
     </main>
   );
-
 }
 
 function NewCycle({
@@ -184,26 +204,33 @@ function NewCycle({
   }
 
   return (
-    <main className="mx-auto max-w-sm space-y-3 p-6">
-      <h1 className="text-xl font-bold">{initial ? "แก้ไขรอบเงินเข้า" : "ตั้งรอบเงินเข้า"}</h1>
-      <Input
-        type="number"
-        inputMode="decimal"
-        placeholder="งบรอบนี้ (บาท)"
-        value={total}
-        onChange={e => setTotal(e.target.value)}
-      />
-      <Input type="date" aria-label="วันเริ่ม" value={start} onChange={e => setStart(e.target.value)} />
-      <Input type="date" aria-label="วันสิ้นสุด" value={end} onChange={e => setEnd(e.target.value)} />
-      <Button className="w-full" onClick={save}>
-        {initial ? "บันทึกการแก้ไข" : "เริ่มรอบ"}
-      </Button>
-      {onCancel && (
-        <Button variant="outline" className="w-full" onClick={onCancel}>
-          ยกเลิก
-        </Button>
-      )}
+    <main className="flex min-h-screen items-center justify-center p-4">
+      <div className="w-full max-w-sm rounded-3xl border border-[#FADCD9] bg-white/90 p-6 shadow-sm space-y-4">
+        <h1 className="text-xl font-bold text-[#4A3F3F] text-center">
+          {initial ? "แก้ไขรอบเงินเข้า" : "ตั้งรอบเงินเข้า"}
+        </h1>
+        <div className="space-y-3">
+          <Input
+            type="number"
+            inputMode="decimal"
+            placeholder="งบรอบนี้ (บาท)"
+            value={total}
+            onChange={e => setTotal(e.target.value)}
+          />
+          <Input type="date" aria-label="วันเริ่ม" value={start} onChange={e => setStart(e.target.value)} />
+          <Input type="date" aria-label="วันสิ้นสุด" value={end} onChange={e => setEnd(e.target.value)} />
+        </div>
+        <div className="space-y-2 pt-1">
+          <Button className="w-full" onClick={save}>
+            {initial ? "บันทึกการแก้ไข" : "เริ่มรอบ"}
+          </Button>
+          {onCancel && (
+            <Button variant="outline" className="w-full" onClick={onCancel}>
+              ยกเลิก
+            </Button>
+          )}
+        </div>
+      </div>
     </main>
   );
 }
-
