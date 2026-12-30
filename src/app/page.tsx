@@ -23,28 +23,12 @@ export default function Home() {
   const [weeklyBudget, setWeeklyBudget] = useState("1200");
   const [weeks, setWeeks] = useState("3");
   const [editingCycle, setEditingCycle] = useState(false);
-  type MonthlyBills = { dorm: string; electric: string; water: string };
-  const [currentMonth, setCurrentMonth] = useState("");
-  const [billsByMonth, setBillsByMonth] = useState<Record<string, MonthlyBills>>({});
-
-  useEffect(() => {
-    setCurrentMonth(new Date().toISOString().slice(0, 7));
-    const saved = localStorage.getItem("monthlyBills");
-    if (saved) setBillsByMonth(JSON.parse(saved));
-  }, []);
-
-
-  useEffect(() => {
-    localStorage.setItem("monthlyBills", JSON.stringify(billsByMonth));
-  }, [billsByMonth]);
-
-  const currentBills = billsByMonth[currentMonth] ?? { dorm: "", electric: "", water: "" };
-  const dormNum = Math.max(0, Number(currentBills.dorm) || 0);
-  const electricNum = Math.max(0, Number(currentBills.electric) || 0);
-  const waterNum = Math.max(0, Number(currentBills.water) || 0);
+    const dormNum = Math.max(0, Number((data?.cycle as any)?.dorm_cost) || 0);
+  const electricNum = Math.max(0, Number((data?.cycle as any)?.electric_cost) || 0);
+  const waterNum = Math.max(0, Number((data?.cycle as any)?.water_cost) || 0);
   const fixedNum = dormNum + electricNum + waterNum;
 
-  useEffect(() => {
+useEffect(() => {
     const savedBudget = localStorage.getItem("weeklyBudget");
     const savedWeeks = localStorage.getItem("weeks");
     if (savedBudget) setWeeklyBudget(savedBudget);
@@ -102,19 +86,16 @@ export default function Home() {
   const { cycle, txs, categories, goals, today } = data;
   if (!cycle || editingCycle) {
     return (
-      <NewCycle
+         <NewCycle
         today={today}
         initial={editingCycle && cycle ? cycle : undefined}
-        bills={currentBills}
-        onSaveBills={(next) =>
-          setBillsByMonth(prev => ({ ...prev, [currentMonth]: next }))
-        }
         onCancel={editingCycle ? () => setEditingCycle(false) : undefined}
         onSaved={() => {
           setEditingCycle(false);
           load();
         }}
       />
+
     );
   }
 
@@ -266,37 +247,39 @@ export default function Home() {
 function NewCycle({
   today,
   initial,
-  bills,
-  onSaveBills,
   onCancel,
   onSaved,
 }: {
   today: string;
   initial?: Cycle & { id?: number | string };
-  bills: { dorm: string; electric: string; water: string };
-  onSaveBills: (b: { dorm: string; electric: string; water: string }) => void;
   onCancel?: () => void;
   onSaved: () => void;
 }) {
   const [total, setTotal] = useState(initial ? String(initial.total_budget) : "");
   const [start, setStart] = useState(initial ? initial.start_date : today);
   const [end, setEnd] = useState(initial ? initial.end_date : addDays(today, 30));
-  const [dorm, setDorm] = useState(bills.dorm);
-  const [electric, setElectric] = useState(bills.electric);
-  const [water, setWater] = useState(bills.water);
+  const [dorm, setDorm] = useState(initial ? String((initial as any).dorm_cost ?? "") : "");
+  const [electric, setElectric] = useState(initial ? String((initial as any).electric_cost ?? "") : "");
+  const [water, setWater] = useState(initial ? String((initial as any).water_cost ?? "") : "");
 
   const totalBills = (Number(dorm) || 0) + (Number(electric) || 0) + (Number(water) || 0);
 
   async function save() {
     if (!(Number(total) > 0) || start > end) return toast("ใส่งบ และเช็กวันเริ่ม–วันสิ้นสุดให้ถูกต้องนะ");
-    const payload = { total_budget: Number(total), start_date: start, end_date: end };
+    const payload = {
+      total_budget: Number(total),
+      start_date: start,
+      end_date: end,
+      dorm_cost: Number(dorm) || 0,
+      electric_cost: Number(electric) || 0,
+      water_cost: Number(water) || 0,
+    };
     const { error } = initial?.id
       ? await supabase.from("budget_cycles").update(payload).eq("id", initial.id)
       : await supabase.from("budget_cycles").insert(payload);
 
     if (error) toast.error("บันทึกไม่สำเร็จ (ช่วงวันอาจซ้อนกับรอบเดิม)");
     else {
-      onSaveBills({ dorm, electric, water });
       toast.success(initial ? "อัปเดตรอบเรียบร้อย" : "เริ่มรอบใหม่แล้ว");
       onSaved();
     }
@@ -404,3 +387,4 @@ function NewCycle({
   );
 }
 
+ 
