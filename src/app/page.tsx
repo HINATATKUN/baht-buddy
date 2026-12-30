@@ -11,6 +11,7 @@ import { QuickAddDrawer } from "@/components/money/QuickAddDrawer";
 import { RecentList } from "@/components/money/RecentList";
 import { SpendingOverview } from "@/components/money/SpendingOverview";
 import { supabase } from "@/lib/supabase";
+import { ImportSheet, type ImportedTx } from "@/components/ImportSheet";
 import { addDays, bkkDate, bkkStart, summarize, type Category, type Cycle, type Goal, type Tx } from "@/lib/budget";
 
 type Data = { today: string; cycle: Cycle | null; txs: Tx[]; categories: Category[]; goals: Goal[] };
@@ -161,13 +162,32 @@ export default function Home() {
             </div>
           </div>
         </TabsContent>
+        </Tabs>
 
-        <TabsContent value="spending">
-          <div className="max-w-2xl">
+                <TabsContent value="spending">
+          <div className="max-w-2xl space-y-4">
             <SpendingOverview s={s} cycle={cycle} txs={txs} categories={categories} today={today} />
+            <ImportSheet
+              onImport={async (rows: ImportedTx[]) => {
+                const payload = rows.map((r) => ({
+                  type: r.type,
+                  amount: Math.round(r.amount * 100) / 100,
+                  category_id: null,
+                  note: r.title.trim() || null,
+                }));
+
+                const { error } = await supabase.from("transactions").insert(payload);
+                if (error) {
+                  toast.error("นำเข้าไม่สำเร็จ ลองอีกครั้ง");
+                  return;
+                }
+                toast.success(`นำเข้าแล้ว ${rows.length} รายการ`);
+                load();
+              }}
+            />
           </div>
         </TabsContent>
-      </Tabs>
+
 
       <QuickAddDrawer categories={categories} onSaved={load} />
     </main>
