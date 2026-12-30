@@ -92,7 +92,7 @@ export default function Home() {
   const s = summarize(cycle, txs, today);
 
   return (
-    <main className="mx-auto max-w-md md:max-w-4xl px-4 pt-6 md:pt-10 pb-28">
+    <main className="mx-auto max-w-md md:max-w-4xl px-4 pt-6 md:pt-10 pb-36">
       <div className="mb-4 flex items-center justify-between">
         <h1 className="text-lg font-bold text-[#4A3F3F] hidden md:block">baht-buddy 🌸</h1>
         <button
@@ -164,7 +164,7 @@ export default function Home() {
         </TabsContent>
 
         <TabsContent value="spending">
-          <div className="max-w-2xl space-y-4">
+          <div className="mx-auto max-w-2xl space-y-4">
             <SpendingOverview s={s} cycle={cycle} txs={txs} categories={categories} today={today} />
             <ImportSheet
               onImport={async (rows: ImportedTx[]) => {
