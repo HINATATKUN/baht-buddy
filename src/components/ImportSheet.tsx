@@ -85,8 +85,17 @@ export function ImportSheet({
 
     const reader = new FileReader();
     reader.onload = (evt) => {
-      const data = new Uint8Array(evt.target?.result as ArrayBuffer);
-      const wb = XLSX.read(data, { type: "array", cellDates: true });
+            const isCsv = file.name.toLowerCase().endsWith(".csv");
+      const wb = isCsv
+        ? XLSX.read(evt.target?.result as string, {
+            type: "string",
+            cellDates: true,
+          })
+        : XLSX.read(new Uint8Array(evt.target?.result as ArrayBuffer), {
+            type: "array",
+            cellDates: true,
+          });
+
       const sheet = wb.Sheets[wb.SheetNames[0]];
       const raw: Record<string, any>[] = XLSX.utils.sheet_to_json(sheet, {
         defval: "",
@@ -143,7 +152,12 @@ export function ImportSheet({
 
       setPreview(mapped);
     };
-    reader.readAsArrayBuffer(file);
+       if (file.name.toLowerCase().endsWith(".csv")) {
+      reader.readAsText(file, "utf-8");
+    } else {
+      reader.readAsArrayBuffer(file);
+    }
+
   };
 
   const confirmImport = async () => {
