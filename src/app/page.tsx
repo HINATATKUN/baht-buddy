@@ -10,6 +10,7 @@ import { GoalCard } from "@/components/money/GoalCard";
 import { QuickAddDrawer } from "@/components/money/QuickAddDrawer";
 import { RecentList } from "@/components/money/RecentList";
 import { SpendingOverview } from "@/components/money/SpendingOverview";
+import { CalendarTab } from "@/components/money/CalendarTab";
 import { supabase } from "@/lib/supabase";
 import { ImportSheet, type ImportedTx } from "@/components/ImportSheet";
 import { addDays, bkkDate, bkkStart, summarize, weekStart, type Category, type Cycle, type Goal, type Tx } from "@/lib/budget";
@@ -124,10 +125,12 @@ export default function Home() {
       </div>
 
       <Tabs defaultValue="home" className="flex flex-col gap-5">
-        <TabsList className="grid w-full md:w-72 grid-cols-2">
+                <TabsList className="grid w-full md:w-96 grid-cols-3">
           <TabsTrigger value="home">หน้าหลัก</TabsTrigger>
           <TabsTrigger value="spending">การใช้จ่าย</TabsTrigger>
+          <TabsTrigger value="calendar">ปฏิทิน</TabsTrigger>
         </TabsList>
+
         <TabsContent value="home">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-start">
             <div className="space-y-5">
@@ -212,6 +215,9 @@ export default function Home() {
               }}
             />
           </div>
+        </TabsContent>
+                <TabsContent value="calendar">
+          <CalendarTab cycle={cycle} txs={txs} categories={categories} today={today} />
         </TabsContent>
       </Tabs>
 
