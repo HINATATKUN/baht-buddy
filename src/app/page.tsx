@@ -12,7 +12,7 @@ import { RecentList } from "@/components/money/RecentList";
 import { SpendingOverview } from "@/components/money/SpendingOverview";
 import { supabase } from "@/lib/supabase";
 import { ImportSheet, type ImportedTx } from "@/components/ImportSheet";
-import { addDays, bkkDate, bkkStart, summarize, type Category, type Cycle, type Goal, type Tx } from "@/lib/budget";
+import { addDays, bkkDate, bkkStart, summarize, weekStart, type Category, type Cycle, type Goal, type Tx } from "@/lib/budget";
 
 type Data = { today: string; cycle: Cycle | null; txs: Tx[]; categories: Category[]; goals: Goal[] };
 
@@ -59,12 +59,16 @@ export default function Home() {
     }
     setData({ today, cycle: c.data, txs, categories: cats.data, goals: goals.data });
   }, [router]);
-
   useEffect(() => {
     load();
     const timer = setInterval(load, 60_000);
     return () => clearInterval(timer);
   }, [load]);
+
+  async function handleLogout() {
+    await supabase.auth.signOut();
+    router.replace("/login");
+  }
 
   if (!data) {
     return (
@@ -92,18 +96,31 @@ export default function Home() {
   const s = summarize(cycle, txs, today);
   const budgetNum = Math.max(0, Number(weeklyBudget) || 0);
   const weeksNum = Math.max(1, Number(weeks) || 1);
+  const ws = weekStart(today);
+  const spentThisWeek = txs
+    .filter(t => t.type === "expense" && bkkDate(t.occurred_at) >= ws)
+    .reduce((sum, t) => sum + Number(t.amount), 0);
 
   return (
     <main className="mx-auto max-w-md md:max-w-4xl px-4 pt-6 md:pt-10 pb-36">
-      <div className="mb-4 flex items-center justify-between">
+      <div className="mb-4 flex items-center justify-between gap-2">
         <h1 className="text-lg font-bold text-[#4A3F3F] hidden md:block">baht-buddy 🌸</h1>
-        <button
-          type="button"
-          onClick={() => setEditingCycle(true)}
-          className="ml-auto text-xs font-medium text-[#7D6E6E] hover:text-[#4A3F3F] rounded-full border border-[#FADCD9] bg-white px-3 py-1.5 shadow-sm transition"
-        >
-          ⚙️ แก้ไขรอบ / งบ
-        </button>
+        <div className="ml-auto flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setEditingCycle(true)}
+            className="text-xs font-medium text-[#7D6E6E] hover:text-[#4A3F3F] rounded-full border border-[#FADCD9] bg-white px-3 py-1.5 shadow-sm transition"
+          >
+            ⚙️ แก้ไขรอบ / งบ
+          </button>
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="text-xs font-medium text-[#7D6E6E] hover:text-red-500 rounded-full border border-[#FADCD9] bg-white px-3 py-1.5 shadow-sm transition"
+          >
+            ออกจากระบบ
+          </button>
+        </div>
       </div>
 
       <Tabs defaultValue="home" className="flex flex-col gap-5">
@@ -111,21 +128,19 @@ export default function Home() {
           <TabsTrigger value="home">หน้าหลัก</TabsTrigger>
           <TabsTrigger value="spending">การใช้จ่าย</TabsTrigger>
         </TabsList>
-
         <TabsContent value="home">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-start">
-            {/* คอลัมน์ซ้าย: ยอดเงิน & งบรายสัปดาห์ */}
             <div className="space-y-5">
               <BalanceCard s={s} />
 
               <div className="rounded-2xl border border-[#FADCD9] bg-white p-4 shadow-sm space-y-3">
                 <div className="flex items-center justify-between gap-2 text-sm font-semibold text-[#4A3F3F]">
                   <div className="flex items-center gap-1.5">
-                    <span>📅 งบ/สัปดาห์</span>
+                    <span>🧮 เป้ารายสัปดาห์ (แยก)</span>
                     <Input
                       type="number"
                       inputMode="decimal"
-                      className="h-7 w-24 px-2 text-sm"
+                      className="h-7 w-20 px-2 text-sm"
                       value={weeklyBudget}
                       onChange={e => setWeeklyBudget(e.target.value)}
                       onBlur={() => {
@@ -148,9 +163,14 @@ export default function Home() {
                   </div>
                 </div>
                 <div className="flex items-baseline justify-between">
-                  <span className="text-2xl font-bold text-[#4A3F3F]">
-                    ฿{Math.max(0, budgetNum - s.spentToday).toLocaleString()}
-                  </span>
+                  <div>
+                    <span className="text-2xl font-bold text-[#4A3F3F]">
+                      ฿{Math.max(0, budgetNum - spentThisWeek).toLocaleString()}
+                    </span>
+                    <p className="text-[11px] text-[#7D6E6E]">
+                      คงเหลือสัปดาห์นี้ (ใช้ไป ฿{spentThisWeek.toLocaleString()})
+                    </p>
+                  </div>
                   <span className="text-right text-xs text-[#7D6E6E]">
                     เป้า {weeksNum} สัปดาห์ = {(budgetNum * weeksNum).toLocaleString()} บ.
                     <br />
@@ -160,7 +180,6 @@ export default function Home() {
               </div>
             </div>
 
-            {/* คอลัมน์ขวา: รายการล่าสุด & เป้าหมาย */}
             <div className="space-y-5">
               <RecentList txs={txs.slice(0, 5)} categories={categories} onDeleted={load} />
               {goals.map(g => (
