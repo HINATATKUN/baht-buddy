@@ -96,7 +96,7 @@ useEffect(() => {
 
   async function handleLogout() {
     await supabase.auth.signOut();
-    router.replace("/login");
+    window.location.href = "/login";
   }
 
   if (!data) {
