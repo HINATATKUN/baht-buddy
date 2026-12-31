@@ -54,8 +54,8 @@ export default function Login() {
 
   return (
     <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#FFF6F5] p-4">
-      <div className="pointer-events-none absolute -top-24 -left-24 h-72 w-72 rounded-full bg-[#FADCD9]/60 blur-3xl" />
-      <div className="pointer-events-none absolute -bottom-24 -right-24 h-80 w-80 rounded-full bg-[#F79489]/25 blur-3xl" />
+      <div className="pointer-events-none absolute -top-24 -left-24 h-72 w-72 rounded-full bg-[#FADCD9]/60 blur-3xl animate-tide" />
+      <div className="pointer-events-none absolute -bottom-24 -right-24 h-80 w-80 rounded-full bg-[#F79489]/25 blur-3xl animate-tide-reverse" />
 
       <div className="relative z-10 w-full max-w-sm rounded-3xl border border-[#FADCD9] bg-white/85 p-8 shadow-sm backdrop-blur-md">
         <div className="mb-6 text-center space-y-1">
