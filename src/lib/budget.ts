@@ -23,7 +23,13 @@ export function formatThaiDate(isoDate: string) {
   return `${d} ${months[m - 1]} ${thaiYearShort}`;
 }
 
-export function summarize(cycle: Cycle, txs: Tx[], today: string) {
+export function summarize(
+  cycle: Cycle,
+  txs: Tx[],
+  today: string,
+  countFrom: "today" | "start_date" = "start_date"
+) {
+
   const s = (v: number) => Math.round(Number(v) * 100); // คิดเป็นสตางค์ กันเศษทศนิยม
   const sum = (f: (t: Tx) => boolean) => txs.filter(f).reduce((a, t) => a + s(t.amount), 0);
   const income = sum(t => t.type === "income");
@@ -31,7 +37,12 @@ export function summarize(cycle: Cycle, txs: Tx[], today: string) {
   const spent = sum(t => t.type === "expense");
   const spentToday = sum(t => t.type === "expense" && bkkDate(t.occurred_at) === today);
   const budget = s(cycle.total_budget) + income;
-  const daysLeft = Math.max(1, (Date.parse(cycle.end_date) - Date.parse(today)) / 86400000 + 1);
+    const effectiveStart =
+    countFrom === "start_date" && today < cycle.start_date
+      ? cycle.start_date
+      : today;
+  const daysLeft = Math.max(1, (Date.parse(cycle.end_date) - Date.parse(effectiveStart)) / 86400000 + 1);
+
   // รายรับและเงินเก็บของวันนี้ ถูกเฉลี่ยไปทุกวันที่เหลือ
   const pool = budget - saved - (spent - spentToday);
   const daily = Math.max(0, Math.floor(pool / daysLeft / 100) * 100);

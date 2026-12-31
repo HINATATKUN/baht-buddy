@@ -22,6 +22,17 @@ export default function Home() {
   const [data, setData] = useState<Data>();
   const [weeklyBudget, setWeeklyBudget] = useState("1200");
   const [weeks, setWeeks] = useState("3");
+  const [countFrom, setCountFrom] = useState<"today" | "start_date">("start_date");
+
+useEffect(() => {
+  const savedMode = localStorage.getItem("countFrom");
+  if (savedMode === "today" || savedMode === "start_date") setCountFrom(savedMode);
+}, []);
+
+useEffect(() => {
+  localStorage.setItem("countFrom", countFrom);
+}, [countFrom]);
+
   const [editingCycle, setEditingCycle] = useState(false);
     const dormNum = Math.max(0, Number((data?.cycle as any)?.dorm_cost) || 0);
   const electricNum = Math.max(0, Number((data?.cycle as any)?.electric_cost) || 0);
@@ -113,7 +124,7 @@ useEffect(() => {
   }
 
   const netCycle = { ...cycle, total_budget: Math.max(0, Number(cycle.total_budget) - fixedNum) };
-  const s = summarize(netCycle, txs, today);
+  const s = summarize(netCycle, txs, today, countFrom);
   const budgetNum = Math.max(0, Number(weeklyBudget) || 0);
   const weeksNum = Math.max(1, Number(weeks) || 1);
   const ws = weekStart(today);
@@ -153,7 +164,36 @@ useEffect(() => {
         <TabsContent value="home">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-start">
             <div className="space-y-5">
-              <BalanceCard s={s} />
+                            <BalanceCard s={s} />
+
+              <div className="flex items-center justify-between rounded-xl border border-[#FADCD9] bg-white/80 px-3 py-2 text-xs">
+                <span className="text-[#7D6E6E]">การนับวันเฉลี่ยงบ:</span>
+                <div className="flex gap-1">
+                  <button
+                    type="button"
+                    onClick={() => setCountFrom("start_date")}
+                    className={`rounded-lg px-2.5 py-1 transition ${
+                      countFrom === "start_date"
+                        ? "bg-[#F79489] text-white font-medium"
+                        : "text-[#7D6E6E] hover:bg-[#FADCD9]/40"
+                    }`}
+                  >
+                    ตามวันเริ่มรอบ
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setCountFrom("today")}
+                    className={`rounded-lg px-2.5 py-1 transition ${
+                      countFrom === "today"
+                        ? "bg-[#F79489] text-white font-medium"
+                        : "text-[#7D6E6E] hover:bg-[#FADCD9]/40"
+                    }`}
+                  >
+                    นับตั้งแต่วันนี้
+                  </button>
+                </div>
+              </div>
+
               {fixedNum > 0 && (
                 <div className="rounded-xl border border-[#FADCD9] bg-white/80 px-3 py-2 text-xs text-[#7D6E6E] space-y-1">
                   <div className="flex justify-between font-medium text-[#4A3F3F]">
