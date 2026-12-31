@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { Eye, EyeOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { supabase } from "@/lib/supabase";
@@ -12,6 +13,8 @@ export default function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [loading, setLoading] = useState(false);
 
   async function handleSubmit(e: React.FormEvent) {
@@ -45,6 +48,8 @@ export default function Login() {
   function switchMode(signUpMode: boolean) {
     setIsSignUp(signUpMode);
     setConfirmPassword("");
+    setShowPassword(false);
+    setShowConfirmPassword(false);
   }
 
   return (
@@ -77,23 +82,47 @@ export default function Login() {
               onChange={e => setEmail(e.target.value)}
               disabled={loading}
             />
-            <Input
-              type="password"
-              placeholder={isSignUp ? "รหัสผ่าน (อย่างน้อย 6 ตัว)" : "รหัสผ่าน"}
-              className="h-11 rounded-xl border-[#FADCD9] bg-white/90 focus-visible:ring-[#F79489]"
-              value={password}
-              onChange={e => setPassword(e.target.value)}
-              disabled={loading}
-            />
-            {isSignUp && (
+
+            <div className="relative">
               <Input
-                type="password"
-                placeholder="ยืนยันรหัสผ่านอีกครั้ง"
-                className="h-11 rounded-xl border-[#FADCD9] bg-white/90 focus-visible:ring-[#F79489]"
-                value={confirmPassword}
-                onChange={e => setConfirmPassword(e.target.value)}
+                type={showPassword ? "text" : "password"}
+                placeholder={isSignUp ? "รหัสผ่าน (อย่างน้อย 6 ตัว)" : "รหัสผ่าน"}
+                className="h-11 rounded-xl border-[#FADCD9] bg-white/90 pr-10 focus-visible:ring-[#F79489]"
+                value={password}
+                onChange={e => setPassword(e.target.value)}
                 disabled={loading}
               />
+              <button
+                type="button"
+                onClick={() => setShowPassword(prev => !prev)}
+                aria-label={showPassword ? "ซ่อนรหัสผ่าน" : "แสดงรหัสผ่าน"}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-[#9A8C8C] hover:text-[#4A3F3F] transition"
+                tabIndex={-1}
+              >
+                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
+            </div>
+
+            {isSignUp && (
+              <div className="relative">
+                <Input
+                  type={showConfirmPassword ? "text" : "password"}
+                  placeholder="ยืนยันรหัสผ่านอีกครั้ง"
+                  className="h-11 rounded-xl border-[#FADCD9] bg-white/90 pr-10 focus-visible:ring-[#F79489]"
+                  value={confirmPassword}
+                  onChange={e => setConfirmPassword(e.target.value)}
+                  disabled={loading}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowConfirmPassword(prev => !prev)}
+                  aria-label={showConfirmPassword ? "ซ่อนยืนยันรหัสผ่าน" : "แสดงยืนยันรหัสผ่าน"}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[#9A8C8C] hover:text-[#4A3F3F] transition"
+                  tabIndex={-1}
+                >
+                  {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
             )}
           </div>
 
