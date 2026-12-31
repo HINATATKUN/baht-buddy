@@ -133,7 +133,12 @@ useEffect(() => {
     .reduce((sum, t) => sum + Number(t.amount), 0);
 
   return (
-    <main className="mx-auto max-w-md md:max-w-4xl px-4 pt-6 md:pt-10 pb-36">
+      <main className="relative overflow-x-hidden mx-auto max-w-md md:max-w-4xl px-4 pt-6 md:pt-10 pb-36">
+            <div className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
+      <div className="absolute -top-28 -left-28 h-96 w-96 rounded-full bg-[#FADCD9]/35 blur-3xl animate-tide-soft" />
+      <div className="absolute -bottom-28 -right-28 h-96 w-96 rounded-full bg-[#F79489]/15 blur-3xl animate-tide-soft-reverse" />
+    </div>
+
       <div className="mb-4 flex items-center justify-between gap-2">
         <h1 className="text-lg font-bold text-[#4A3F3F] hidden md:block">baht-buddy 🌸</h1>
         <div className="ml-auto flex items-center gap-2">

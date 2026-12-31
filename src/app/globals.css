@@ -45,29 +45,30 @@ body {
   color: var(--foreground);
 }
 
-@keyframes tide-drift {
+@keyframes tide-soft {
   0%, 100% {
     transform: translate(0, 0) scale(1);
   }
   50% {
-    transform: translate(120px, 60px) scale(1.2);
+    transform: translate(40px, 24px) scale(1.06);
   }
 }
 
-@keyframes tide-drift-reverse {
+@keyframes tide-soft-reverse {
   0%, 100% {
     transform: translate(0, 0) scale(1);
   }
   50% {
-    transform: translate(-120px, -60px) scale(1.25);
+    transform: translate(-36px, -20px) scale(1.05);
   }
 }
 
-.animate-tide {
-  animation: tide-drift 6s ease-in-out infinite;
+.animate-tide-soft {
+  animation: tide-soft 14s ease-in-out infinite;
 }
 
-.animate-tide-reverse {
-  animation: tide-drift-reverse 7s ease-in-out infinite;
+.animate-tide-soft-reverse {
+  animation: tide-soft-reverse 16s ease-in-out infinite;
 }
+
 
