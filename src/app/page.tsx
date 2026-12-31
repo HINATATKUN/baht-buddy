@@ -52,17 +52,30 @@ useEffect(() => {
       supabase.from("categories").select("*").order("id"),
       supabase.from("goal_progress").select("*").order("created_at"),
     ]);
-    if (c.error || cats.error || goals.error) return void toast.error("โหลดข้อมูลไม่สำเร็จ");
+        if (c.error || cats.error || goals.error) return void toast.error("โหลดข้อมูลไม่สำเร็จ");
+
+    let activeCycle = c.data;
+    if (!activeCycle) {
+      const cLatest = await supabase
+        .from("budget_cycles")
+        .select("*")
+        .order("start_date", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (cLatest.data) activeCycle = cLatest.data;
+    }
+
     let txs: Tx[] = [];
-    if (c.data) {
+    if (activeCycle) {
       const t = await supabase.from("transactions").select("*")
-        .gte("occurred_at", bkkStart(c.data.start_date))
-        .lt("occurred_at", bkkStart(addDays(c.data.end_date, 1)))
+        .gte("occurred_at", bkkStart(activeCycle.start_date))
+        .lt("occurred_at", bkkStart(addDays(activeCycle.end_date, 1)))
         .order("occurred_at", { ascending: false });
       if (t.error) return void toast.error("โหลดรายการไม่สำเร็จ");
       txs = t.data;
     }
-    setData({ today, cycle: c.data, txs, categories: cats.data, goals: goals.data });
+    setData({ today, cycle: activeCycle, txs, categories: cats.data, goals: goals.data });
+
   }, [router]);
   useEffect(() => {
     load();
