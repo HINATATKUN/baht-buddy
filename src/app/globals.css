@@ -50,7 +50,7 @@ body {
     transform: translate(0, 0) scale(1);
   }
   50% {
-    transform: translate(24px, -18px) scale(1.08);
+    transform: translate(120px, 60px) scale(1.2);
   }
 }
 
@@ -59,14 +59,15 @@ body {
     transform: translate(0, 0) scale(1);
   }
   50% {
-    transform: translate(-20px, 22px) scale(1.06);
+    transform: translate(-120px, -60px) scale(1.25);
   }
 }
 
 .animate-tide {
-  animation: tide-drift 12s ease-in-out infinite;
+  animation: tide-drift 6s ease-in-out infinite;
 }
 
 .animate-tide-reverse {
-  animation: tide-drift-reverse 15s ease-in-out infinite;
+  animation: tide-drift-reverse 7s ease-in-out infinite;
 }
+
