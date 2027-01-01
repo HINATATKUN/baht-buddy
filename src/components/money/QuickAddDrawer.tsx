@@ -7,6 +7,11 @@ import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer";
 import { supabase } from "@/lib/supabase";
 import type { Category } from "@/lib/budget";
 
+const fieldClass =
+  "rounded-2xl border-[#FADCD9] !bg-white text-[#4A3F3F] focus-visible:border-[#F79489] focus-visible:ring-[#F79489]/30";
+const fabClass =
+  "pointer-events-auto h-14 min-w-0 rounded-full text-base font-bold shadow-[0_8px_24px_rgba(74,63,63,0.16)] transition active:scale-[0.98]";
+
 export function QuickAddDrawer({ categories, onSaved }: { categories: Category[]; onSaved: () => void }) {
   const [mode, setMode] = useState<"income" | "expense" | null>(null);
   const [amount, setAmount] = useState("");
@@ -50,27 +55,30 @@ export function QuickAddDrawer({ categories, onSaved }: { categories: Category[]
 
   return (
     <>
-      <div className="fixed inset-x-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-20 mx-auto flex max-w-md items-center gap-3">
-        <button
-          type="button"
-          onClick={() => openMode("income")}
-          className="h-14 flex-1 rounded-full bg-emerald-500 text-base font-bold text-white shadow-md transition hover:bg-emerald-600 active:scale-[0.98]"
-        >
-          + รายรับ
-        </button>
-        <button
-          type="button"
-          onClick={() => openMode("expense")}
-          className="h-14 flex-1 rounded-full bg-[#F79489] text-base font-bold text-white shadow-md transition hover:bg-[#f27c6e] active:scale-[0.98]"
-        >
-          − รายจ่าย
-        </button>
+      {/* พื้นไล่สีจางๆ ช่วยแยกปุ่มออกจากเนื้อหาด้านหลัง */}
+      <div className="pointer-events-none fixed inset-x-0 bottom-0 z-20 bg-gradient-to-t from-[#FFF6F5] via-[#FFF6F5]/80 to-transparent px-4 pt-8 pb-[calc(1rem+env(safe-area-inset-bottom))]">
+        <div className="mx-auto grid max-w-sm grid-cols-2 gap-3 sm:gap-4">
+          <button
+            type="button"
+            onClick={() => openMode("income")}
+            className={`${fabClass} bg-emerald-600 text-white hover:bg-emerald-700`}
+          >
+            + รายรับ
+          </button>
+          <button
+            type="button"
+            onClick={() => openMode("expense")}
+            className={`${fabClass} bg-[#F79489] text-[#4A3F3F] hover:bg-[#F8AFA6]`}
+          >
+            − รายจ่าย
+          </button>
+        </div>
       </div>
 
       <Drawer open={mode !== null} onOpenChange={open => !open && setMode(null)}>
-        <DrawerContent>
-          <div className="mx-auto w-full max-w-md space-y-3 p-5">
-            <DrawerTitle className={isIncome ? "text-emerald-600" : "text-[#F79489]"}>
+        <DrawerContent className="!rounded-t-3xl border-[#FADCD9] !bg-white text-[#4A3F3F]">
+          <div className="mx-auto min-h-0 w-full max-w-md space-y-4 overflow-y-auto px-5 pt-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
+            <DrawerTitle className={`text-center text-lg font-bold ${isIncome ? "text-emerald-700" : "text-[#4A3F3F]"}`}>
               {isIncome ? "ได้รับเงินมาเท่าไหร่" : "จ่ายไปเท่าไหร่"}
             </DrawerTitle>
 
@@ -81,8 +89,24 @@ export function QuickAddDrawer({ categories, onSaved }: { categories: Category[]
               aria-label="จำนวนเงิน"
               value={amount}
               onChange={e => setAmount(e.target.value)}
-              className="h-20 text-center text-4xl md:text-4xl"
+              className={`${fieldClass} h-20 text-center text-4xl font-bold tabular-nums md:text-4xl`}
             />
+
+            <div className="grid grid-cols-4 gap-2">
+              {(isIncome ? [100, 500, 1000, 5000] : [10, 20, 50, 100]).map(n => (
+                <Button
+                  key={n}
+                  type="button"
+                  variant="secondary"
+                  className={`h-11 rounded-2xl font-semibold text-[#4A3F3F] ${
+                    isIncome ? "bg-emerald-50 hover:bg-emerald-100" : "bg-[#FADCD9]/50 hover:bg-[#FADCD9]"
+                  }`}
+                  onClick={() => setAmount(a => String((Number(a) || 0) + n))}
+                >
+                  +{n.toLocaleString()}
+                </Button>
+              ))}
+            </div>
 
             <Input
               type="text"
@@ -94,38 +118,38 @@ export function QuickAddDrawer({ categories, onSaved }: { categories: Category[]
               aria-label="โน้ต"
               value={note}
               onChange={e => setNote(e.target.value)}
+              className={`${fieldClass} h-12`}
             />
-
-            <div className="grid grid-cols-4 gap-2">
-              {(isIncome ? [100, 500, 1000, 5000] : [10, 20, 50, 100]).map(n => (
-                <Button key={n} variant="secondary" onClick={() => setAmount(a => String((Number(a) || 0) + n))}>
-                  +{n.toLocaleString()}
-                </Button>
-              ))}
-            </div>
 
             {isIncome ? (
               <Button
-                className="h-12 w-full rounded-xl bg-emerald-500 text-base font-semibold text-white hover:bg-emerald-600"
+                type="button"
+                className="h-12 w-full rounded-2xl bg-emerald-600 text-base font-bold text-white hover:bg-emerald-700"
                 disabled={busy}
                 onClick={() => save("income", null)}
               >
                 {busy ? "กำลังบันทึก…" : "บันทึกรายรับ"}
               </Button>
             ) : (
-              <div className="grid grid-cols-4 gap-2">
-                {categories.map(c => (
-                  <Button
-                    key={c.id}
-                    variant="ghost"
-                    disabled={busy}
-                    className="h-auto flex-col py-2"
-                    onClick={() => save("expense", c.id)}
-                  >
-                    <span className="text-2xl">{c.icon}</span>
-                    <span className="text-xs">{c.name}</span>
-                  </Button>
-                ))}
+              <div className="space-y-2">
+                <p className="text-xs text-[#7D6E6E]">
+                  {busy ? "กำลังบันทึก…" : "แตะหมวดหมู่เพื่อบันทึกทันที"}
+                </p>
+                <div className="grid grid-cols-4 gap-2">
+                  {categories.map(c => (
+                    <Button
+                      key={c.id}
+                      type="button"
+                      variant="ghost"
+                      disabled={busy}
+                      className="h-auto min-h-[4.5rem] min-w-0 flex-col gap-1 whitespace-normal rounded-2xl border border-[#FADCD9] bg-white px-1 py-2 text-[#4A3F3F] hover:bg-[#FADCD9]/50 active:scale-[0.97]"
+                      onClick={() => save("expense", c.id)}
+                    >
+                      <span className="text-2xl">{c.icon}</span>
+                      <span className="text-xs leading-tight">{c.name}</span>
+                    </Button>
+                  ))}
+                </div>
               </div>
             )}
           </div>
