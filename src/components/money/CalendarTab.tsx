@@ -1,12 +1,17 @@
 "use client";
 import { useMemo, useState } from "react";
-import { bkkDate, type Category, type Cycle, type Tx } from "@/lib/budget";
+import { ChevronLeft, ChevronRight, PiggyBank } from "lucide-react";
+import { bkkDate, summarize, type Category, type Cycle, type Tx } from "@/lib/budget";
 
 const TH_MONTHS = [
   "มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน",
   "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม",
 ];
 const TH_DAYS = ["อา", "จ", "อ", "พ", "พฤ", "ศ", "ส"];
+
+const panel = "rounded-3xl border border-[#FADCD9] bg-white/90 shadow-[0_8px_30px_rgba(74,63,63,0.06)]";
+const navButton =
+  "grid size-10 place-items-center rounded-2xl border border-[#FADCD9] bg-white text-[#7D6E6E] transition hover:bg-[#FADCD9]/40 active:scale-95";
 
 function formatThaiFull(dateStr: string) {
   const [y, m, d] = dateStr.split("-").map(Number);
@@ -19,6 +24,17 @@ function getDaysInMonth(year: number, month: number) {
 
 function toDateStr(year: number, month: number, day: number) {
   return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+}
+
+// ชื่อ ไอคอน สี และเครื่องหมาย ตามประเภทรายการ
+function describeTx(t: Tx, cat: Category | null) {
+  if (t.type === "saving") {
+    return { icon: "🐷", name: "เก็บเข้าเป้าหมาย", sign: "-", color: "text-[#7D6E6E]", tint: "bg-[#FADCD9]/60" };
+  }
+  if (t.type === "income") {
+    return { icon: "💰", name: "รายรับ", sign: "+", color: "text-emerald-600", tint: "bg-emerald-50" };
+  }
+  return { icon: cat?.icon ?? "📦", name: cat?.name ?? "อื่นๆ", sign: "-", color: "text-[#4A3F3F]", tint: "bg-[#FFF6F5]" };
 }
 
 export function CalendarTab({
@@ -37,14 +53,6 @@ export function CalendarTab({
   const [viewMonth, setViewMonth] = useState(initM);
   const [selectedDate, setSelectedDate] = useState(today);
 
-  // คำนวณงบเฉลี่ยต่อวันจากรอบปัจจุบัน
-  const dailyBudget = useMemo(() => {
-    const start = new Date(`${cycle.start_date}T00:00:00`).getTime();
-    const end = new Date(`${cycle.end_date}T00:00:00`).getTime();
-    const totalDays = Math.max(1, Math.round((end - start) / 86_400_000) + 1);
-    return Number(cycle.total_budget) / totalDays;
-  }, [cycle]);
-
   // จัดกลุ่มรายการตามวันที่ (ฝั่งเวลาไทย)
   const txByDate = useMemo(() => {
     const map: Record<string, { items: Tx[]; spent: number }> = {};
@@ -62,6 +70,12 @@ export function CalendarTab({
     for (const c of categories) m[String(c.id)] = c;
     return m;
   }, [categories]);
+
+  // งบของแต่ละวัน ใช้สูตรเดียวกับหน้าหลัก โดยนับเฉพาะรายการที่มีถึงวันนั้น
+  function budgetFor(day: string) {
+    const known = day === today ? txs : txs.filter(t => bkkDate(t.occurred_at) <= day);
+    return summarize(cycle, known, day).daily;
+  }
 
   const daysInMonth = getDaysInMonth(viewYear, viewMonth);
   const firstDayOfWeek = new Date(viewYear, viewMonth - 1, 1).getDay();
@@ -86,41 +100,35 @@ export function CalendarTab({
 
   const selectedData = txByDate[selectedDate] ?? { items: [], spent: 0 };
   const isSelectedInCycle = selectedDate >= cycle.start_date && selectedDate <= cycle.end_date;
-  const isSelectedOver = selectedData.spent > dailyBudget;
+  const selectedBudget = budgetFor(selectedDate);
+  const isSelectedOver = selectedData.spent > selectedBudget;
+  const isTodayInCycle = today >= cycle.start_date && today <= cycle.end_date;
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-start">
+    <div className="grid grid-cols-1 items-start gap-5 text-[#4A3F3F] md:grid-cols-2">
       {/* ฝั่งซ้าย: ปฏิทินรายเดือน */}
-      <div className="rounded-3xl border border-[#FADCD9] bg-white p-4 shadow-sm space-y-4">
+      <div className={`${panel} min-w-0 space-y-3 p-3 sm:p-5`}>
         <div className="flex items-center justify-between">
-          <button
-            type="button"
-            onClick={prevMonth}
-            className="rounded-full border border-[#FADCD9] px-3 py-1 text-xs font-medium text-[#7D6E6E] hover:bg-[#FFF5F4]"
-          >
-            ◀ เดือนก่อน
+          <button type="button" onClick={prevMonth} aria-label="เดือนก่อน" className={navButton}>
+            <ChevronLeft className="size-5" />
           </button>
-          <h2 className="text-sm font-bold text-[#4A3F3F]">
+          <h2 className="font-bold">
             {TH_MONTHS[viewMonth - 1]} {viewYear + 543}
           </h2>
-          <button
-            type="button"
-            onClick={nextMonth}
-            className="rounded-full border border-[#FADCD9] px-3 py-1 text-xs font-medium text-[#7D6E6E] hover:bg-[#FFF5F4]"
-          >
-            เดือนถัดไป ▶
+          <button type="button" onClick={nextMonth} aria-label="เดือนถัดไป" className={navButton}>
+            <ChevronRight className="size-5" />
           </button>
         </div>
 
         {/* หัวตาราง อา - ส */}
-        <div className="grid grid-cols-7 gap-1.5 text-center text-[11px] font-semibold text-[#7D6E6E]">
+        <div className="grid grid-cols-7 gap-1 text-center text-xs font-semibold text-[#7D6E6E] sm:gap-1.5">
           {TH_DAYS.map(d => (
             <div key={d} className="py-1">{d}</div>
           ))}
         </div>
 
         {/* ช่องวันที่ */}
-        <div className="grid grid-cols-7 gap-1.5">
+        <div className="grid grid-cols-7 gap-1 sm:gap-1.5">
           {Array.from({ length: firstDayOfWeek }).map((_, i) => (
             <div key={`empty-${i}`} />
           ))}
@@ -134,15 +142,15 @@ export function CalendarTab({
             const isFuture = dateStr > today;
             const isSelected = dateStr === selectedDate;
 
-            let borderStyle = "border-[#F0E6E5] bg-[#FAFAFA] text-[#B0A4A4]";
+            let cellStyle = "border-transparent bg-[#F7F3F2] text-[#9A8C8C]";
             if (inCycle && !isFuture) {
-              if (spent > dailyBudget) {
-                borderStyle = "border-red-400 bg-red-50 text-red-700";
+              if (spent > budgetFor(dateStr)) {
+                cellStyle = "border-red-400 bg-red-50 text-red-700";
               } else {
-                borderStyle = "border-emerald-400 bg-emerald-50 text-emerald-700";
+                cellStyle = "border-emerald-400 bg-emerald-50 text-emerald-700";
               }
             } else if (dateStr === today) {
-              borderStyle = "border-[#F79489] bg-white text-[#4A3F3F]";
+              cellStyle = "border-[#F79489] bg-white text-[#4A3F3F]";
             }
 
             return (
@@ -150,18 +158,16 @@ export function CalendarTab({
                 key={dateStr}
                 type="button"
                 onClick={() => setSelectedDate(dateStr)}
-                className={`flex flex-col items-center justify-center rounded-xl border-2 py-1.5 min-h-[52px] transition ${borderStyle} ${
+                aria-pressed={isSelected}
+                aria-label={formatThaiFull(dateStr)}
+                className={`flex min-h-[52px] min-w-0 flex-col items-center justify-center gap-1 rounded-2xl border-[1.5px] transition active:scale-95 ${cellStyle} ${
                   isSelected ? "ring-2 ring-[#4A3F3F] ring-offset-1" : ""
                 }`}
               >
-                <span className="text-xs font-bold leading-none">{day}</span>
-                {inCycle && !isFuture ? (
-                  <span className="mt-1 text-[9px] font-medium leading-none">
-                    {spent > 0 ? `฿${Math.round(spent)}` : "฿0"}
-                  </span>
-                ) : (
-                  <span className="mt-1 text-[9px] leading-none">&nbsp;</span>
-                )}
+                <span className="text-sm font-bold leading-none">{day}</span>
+                <span className="text-[10px] font-medium leading-none">
+                  {inCycle && !isFuture ? (spent > 0 ? `฿${Math.round(spent)}` : "฿0") : "\u00A0"}
+                </span>
               </button>
             );
           })}
@@ -169,80 +175,76 @@ export function CalendarTab({
       </div>
 
       {/* ฝั่งขวา: อธิบายเกณฑ์ + รายการของวันที่เลือก */}
-      <div className="space-y-4">
+      <div className="min-w-0 space-y-5">
         {/* คำอธิบายเกณฑ์สี */}
-        <div className="rounded-2xl border border-[#FADCD9] bg-white p-4 shadow-sm space-y-2.5">
-          <h3 className="text-sm font-bold text-[#4A3F3F]">
-            เกณฑ์สีปฏิทิน (งบเฉลี่ย ฿{Math.round(dailyBudget).toLocaleString()}/วัน)
+        <div className={`${panel} space-y-3 p-5`}>
+          <h3 className="text-sm font-bold">
+            เกณฑ์สีปฏิทิน{isTodayInCycle ? ` (งบวันนี้ ฿${budgetFor(today).toLocaleString()})` : ""}
           </h3>
-          <div className="space-y-1.5 text-xs text-[#7D6E6E]">
+          <div className="space-y-2 text-xs text-[#7D6E6E]">
             <div className="flex items-center gap-2">
-              <span className="h-4 w-4 rounded border-2 border-emerald-400 bg-emerald-50 shrink-0" />
-              <span><strong className="text-emerald-700">กรอบสีเขียว:</strong> ใช้จ่ายไม่เกินเกณฑ์ต่อวัน</span>
+              <span className="size-4 shrink-0 rounded-md border-[1.5px] border-emerald-400 bg-emerald-50" />
+              <span><strong className="text-emerald-700">สีเขียว:</strong> ใช้จ่ายไม่เกินเกณฑ์ต่อวัน</span>
             </div>
             <div className="flex items-center gap-2">
-              <span className="h-4 w-4 rounded border-2 border-red-400 bg-red-50 shrink-0" />
-              <span><strong className="text-red-700">กรอบสีแดง:</strong> ใช้จ่ายเกินเกณฑ์ต่อวัน</span>
+              <span className="size-4 shrink-0 rounded-md border-[1.5px] border-red-400 bg-red-50" />
+              <span><strong className="text-red-700">สีแดง:</strong> ใช้จ่ายเกินเกณฑ์ต่อวัน</span>
             </div>
             <div className="flex items-center gap-2">
-              <span className="h-4 w-4 rounded border-2 border-[#F0E6E5] bg-[#FAFAFA] shrink-0" />
+              <span className="size-4 shrink-0 rounded-md bg-[#F7F3F2]" />
               <span><strong>สีเทาอ่อน:</strong> วันนอกรอบหรือวันที่ยังไม่ถึง</span>
             </div>
           </div>
-          <p className="text-[11px] text-[#9A8C8C]">
+          <p className="text-[11px] text-[#7D6E6E]">
             * เมื่อผ่านเที่ยงคืน ระบบจะสรุปยอดของวันก่อนหน้าและขึ้นวันใหม่ให้อัตโนมัติ
           </p>
         </div>
 
         {/* รายละเอียดของวันที่เลือก */}
-        <div className="rounded-2xl border border-[#FADCD9] bg-[#FFFCEB] p-4 shadow-sm space-y-3">
-          <div className="flex items-center justify-between gap-2">
+        <div className={`${panel} space-y-3 p-5`}>
+          <div className="flex items-start justify-between gap-2">
             <div>
-              <h3 className="text-sm font-bold text-[#4A3F3F]">
-                {formatThaiFull(selectedDate)}
-              </h3>
+              <h3 className="font-bold">{formatThaiFull(selectedDate)}</h3>
               {isSelectedInCycle && selectedDate <= today && (
                 <p className={`text-xs font-medium ${isSelectedOver ? "text-red-600" : "text-emerald-600"}`}>
                   {isSelectedOver
-                    ? `เกินเกณฑ์ ฿${Math.round(selectedData.spent - dailyBudget).toLocaleString()}`
-                    : `อยู่ในเกณฑ์ (เหลือ ฿${Math.round(dailyBudget - selectedData.spent).toLocaleString()})`}
+                    ? `เกินเกณฑ์ ฿${(selectedData.spent - selectedBudget).toLocaleString()} จากงบ ฿${selectedBudget.toLocaleString()}`
+                    : `อยู่ในเกณฑ์ (เหลือ ฿${(selectedBudget - selectedData.spent).toLocaleString()} จากงบ ฿${selectedBudget.toLocaleString()})`}
                 </p>
               )}
             </div>
-            <span className="text-base font-bold text-[#4A3F3F]">
-              ฿{selectedData.spent.toLocaleString()}
-            </span>
+            <div className="text-right">
+              <p className="text-[11px] text-[#7D6E6E]">รายจ่าย</p>
+              <p className="text-lg font-bold tabular-nums">฿{selectedData.spent.toLocaleString()}</p>
+            </div>
           </div>
 
           {selectedData.items.length === 0 ? (
-            <p className="py-3 text-center text-xs text-[#9A8C8C]">
-              ไม่มีรายการใช้จ่ายในวันนี้
-            </p>
+            <div className="flex flex-col items-center gap-2 py-4 text-xs text-[#7D6E6E]">
+              <PiggyBank className="size-8 text-[#F79489]" />
+              <p>ไม่มีรายการในวันนี้</p>
+            </div>
           ) : (
-            <div className="space-y-2">
+            <ul className="divide-y divide-[#FADCD9]/60">
               {selectedData.items.map(t => {
-                const cat = t.category_id ? catMap[String(t.category_id)] : null;
+                const cat = t.category_id ? catMap[String(t.category_id)] ?? null : null;
+                const { icon, name, sign, color, tint } = describeTx(t, cat);
                 return (
-                  <div
-                    key={t.id}
-                    className="flex items-center justify-between rounded-xl bg-white/80 px-3 py-2 text-xs"
-                  >
-                    <div className="flex items-center gap-2">
-                      <span className="text-base">{cat?.icon ?? "💸"}</span>
-                      <div>
-                        <p className="font-semibold text-[#4A3F3F]">
-                          {cat?.name ?? (t.type === "income" ? "รายรับ" : "ไม่ระบุหมวด")}
-                        </p>
-                        {t.note && <p className="text-[11px] text-[#7D6E6E]">{t.note}</p>}
-                      </div>
-                    </div>
-                    <span className={`font-bold ${t.type === "expense" ? "text-[#4A3F3F]" : "text-emerald-600"}`}>
-                      {t.type === "expense" ? "-" : "+"}฿{Number(t.amount).toLocaleString()}
+                  <li key={t.id} className="flex items-center gap-3 py-2.5 last:pb-0">
+                    <span aria-hidden="true" className={`grid size-10 shrink-0 place-items-center rounded-2xl ${tint}`}>
+                      {icon}
                     </span>
-                  </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-medium">{t.note || name}</p>
+                      {t.note && <p className="truncate text-[11px] text-[#7D6E6E]">{name}</p>}
+                    </div>
+                    <span className={`shrink-0 text-sm font-bold tabular-nums ${color}`}>
+                      {sign}฿{Number(t.amount).toLocaleString()}
+                    </span>
+                  </li>
                 );
               })}
-            </div>
+            </ul>
           )}
         </div>
       </div>
