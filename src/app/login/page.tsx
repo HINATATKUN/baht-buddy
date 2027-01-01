@@ -98,7 +98,7 @@ export default function Login() {
         <section className="flex flex-col items-center text-center md:items-start md:text-left">
           <PiggyLogo />
           <p className="mt-2 text-3xl font-bold tracking-tight md:text-5xl">baht-buddy</p>
-          <p className="mt-2 text-base font-medium md:text-xl">เพื่อนคู่กระเป๋า คุมงบทุกวัน เก็บเงินถึงเป้า</p>
+          <p className="mt-2 text-base font-medium md:text-xl">อะไรดี..คิมก็ว่าดี</p>
           <ul className="mt-8 hidden space-y-3 md:block">
             {features.map(({ icon: Icon, text }) => (
               <li key={text} className="flex items-center gap-3 text-[#7D6E6E]">
