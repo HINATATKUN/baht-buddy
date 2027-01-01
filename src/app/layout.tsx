@@ -1,8 +1,24 @@
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { Toaster } from "@/components/ui/sonner";
 
-export const metadata = { title: "baht-buddy" };
-export const viewport = { viewportFit: "cover" };
+export const metadata: Metadata = {
+  title: "baht-buddy",
+  description: "อะไรดีคิมก็ว่าดี — เพื่อนคู่กระเป๋า คุมงบทุกวัน เก็บเงินถึงเป้า",
+  icons: {
+    apple: "/apple-icon.png",
+  },
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "default",
+    title: "baht-buddy",
+  },
+};
+
+export const viewport: Viewport = {
+  viewportFit: "cover",
+  themeColor: "#F79489",
+};
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
