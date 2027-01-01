@@ -262,6 +262,36 @@ useEffect(() => {
 
             <div className="space-y-5">
               <RecentList txs={txs.slice(0, 5)} categories={categories} onDeleted={load} />
+                            {goals.length > 0 && (() => {
+                const totalSaved = goals.reduce((sum, g) => sum + Number(g.saved), 0);
+                const totalTarget = goals.reduce((sum, g) => sum + Number(g.target_amount), 0);
+                const totalPct = totalTarget > 0 ? Math.min(100, (totalSaved / totalTarget) * 100) : 0;
+                return (
+                  <div className="rounded-3xl border border-[#FADCD9] bg-gradient-to-br from-[#FFF6F5] to-white p-5 shadow-sm space-y-2">
+                    <div className="flex items-center justify-between text-xs font-medium text-[#7D6E6E]">
+                      <span>💰 ยอดออมรวมทั้งหมด ({goals.length} เป้าหมาย)</span>
+                      <span className="rounded-full bg-[#FADCD9]/60 px-2 py-0.5 text-[#F79489] font-semibold">
+                        {totalPct.toFixed(0)}%
+                      </span>
+                    </div>
+                    <div className="flex items-baseline justify-between">
+                      <span className="text-2xl font-bold text-[#4A3F3F]">
+                        ฿{totalSaved.toLocaleString()}
+                      </span>
+                      <span className="text-xs text-[#7D6E6E]">
+                        จากเป้า ฿{totalTarget.toLocaleString()}
+                      </span>
+                    </div>
+                    <div className="h-2 overflow-hidden rounded-full bg-[#FADCD9]/50">
+                      <div
+                        className="h-full rounded-full bg-emerald-500 transition-all duration-500"
+                        style={{ width: `${totalPct}%` }}
+                      />
+                    </div>
+                  </div>
+                );
+              })()}
+
               {goals.map(g => (
                 <GoalCard key={g.id} goal={g} max={s.balance} onSaved={load} />
               ))}
@@ -291,6 +321,38 @@ useEffect(() => {
                 load();
               }}
             />
+                        <Button
+              type="button"
+              variant="outline"
+              className="w-full rounded-2xl border-[#FADCD9] bg-white/90 text-[#4A3F3F] hover:bg-[#FADCD9]/30"
+              onClick={() => {
+                if (txs.length === 0) return toast("ยังไม่มีรายการให้ส่งออกนะ");
+                const header = ["วันที่", "ประเภท", "หมวดหมู่", "จำนวนเงิน", "โน้ต"];
+                const rows = txs.map(t => {
+                  const cat = categories.find(c => c.id === t.category_id)?.name ?? "-";
+                  const typeLabel = t.type === "income" ? "รายรับ" : t.type === "saving" ? "ออมเงิน" : "รายจ่าย";
+                  return [
+                    bkkDate(t.occurred_at),
+                    typeLabel,
+                    cat,
+                    String(t.amount),
+                    `"${(t.note ?? "").replace(/"/g, '""')}"`,
+                  ].join(",");
+                });
+                const csv = "\uFEFF" + [header.join(","), ...rows].join("\n");
+                const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement("a");
+                a.href = url;
+                a.download = `baht-buddy-${cycle.start_date}.csv`;
+                a.click();
+                URL.revokeObjectURL(url);
+                toast.success(`ส่งออก ${txs.length} รายการแล้ว`);
+              }}
+            >
+              📥 ส่งออกรายการรอบนี้เป็น CSV (Excel)
+            </Button>
+
           </div>
         </TabsContent>
         <TabsContent value="calendar">
